@@ -1,0 +1,2206 @@
+<!DOCTYPE html>
+<html lang="ru" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="DOMI">
+    <meta name="theme-color" content="#F4F1EA" id="meta-theme-color">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23F4F1EA'/%3E%3Cg transform='translate(6,4) scale(0.88)'%3E%3Cpath d='M50 8 L50 92 L20 75 L20 25 Z' fill='%231C1C1C'/%3E%3Cpath d='M28 79.5 L28 52 C28 40 42 40 42 52 L42 87.5 Z' fill='%23F4F1EA'/%3E%3Cpath d='M28 79.5 L28 52 C28 42.5 36.5 41 40 46.5 L34 49.5 L34 83 Z' fill='%23C36B4C'/%3E%3Cpath d='M50 8 L50 50 L82 32 M50 50 L82 68 M50 50 L20 68' stroke='%23D9B589' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M53 11 C68 15 78 24 83 34 L74 39 C70 30 62 23 53 20 Z' fill='%231C1C1C'/%3E%3Cpath d='M84 37 C87 46 87 56 83 66 L74 61 C77 54 77 47 75 41 Z' fill='%231C1C1C'/%3E%3Cpath d='M81 69 C75 79 65 86 53 90 L53 80 C62 77 69 72 73 64 Z' fill='%23C36B4C'/%3E%3C/g%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" id="pwa-apple-icon" href="">
+    <link rel="manifest" id="pwa-manifest" href="">
+    <title>DOMI — AI Architecture &amp; 3D Interior Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Manrope', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+                    },
+                    colors: {
+                        alabaster: {
+                            bg: '#F4F1EA',
+                            card: '#FAF8F4',
+                            surface: '#EAE5DC',
+                            ink: '#1C1C1C',
+                            muted: '#6E6860',
+                            accent: '#C36B4C',
+                            accentHover: '#A8573B',
+                            travertine: '#D9B589',
+                            sage: '#6E7D6B',
+                            sageBg: '#EBF0EA',
+                        },
+                        obsidian: {
+                            bg: '#161514',
+                            card: '#1C1C1C',
+                            surface: '#242321',
+                            ink: '#F4F1EA',
+                            muted: '#A39D95',
+                            accent: '#C36B4C',
+                            champagne: '#D9B589',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --logo-ink: #1C1C1C;
+            --logo-bg: #F4F1EA;
+            --logo-terracotta: #C36B4C;
+            --logo-travertine: #D9B589;
+            --border-subtle: rgba(28, 28, 28, 0.08);
+            --shadow-card: 0 1px 2px rgba(28,28,28,0.03), 0 8px 24px -8px rgba(28,28,28,0.06);
+            --shadow-float: 0 12px 36px -6px rgba(28,28,28,0.14);
+        }
+        .dark {
+            --logo-ink: #F4F1EA;
+            --logo-bg: #1C1C1C;
+            --border-subtle: rgba(244, 241, 234, 0.09);
+            --shadow-card: 0 1px 2px rgba(0,0,0,0.22), 0 10px 28px -8px rgba(0,0,0,0.48);
+            --shadow-float: 0 16px 40px -6px rgba(0,0,0,0.68);
+        }
+        /* Splash Screen Animation */
+        @keyframes splashReveal {
+            0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .splash-anim { animation: splashReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        #domi-splash { transition: opacity 0.45s ease, visibility 0.45s ease; }
+        #domi-splash.splash-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        .hairline-t { border-top: 1px solid var(--border-subtle); }
+        .hairline { border: 1px solid var(--border-subtle); }
+
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(110,104,96,0.25); border-radius: 999px; }
+
+        /* Before / After Glass Slider */
+        .ba-container { position: relative; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; }
+        .ba-before-wrap { position: absolute; inset: 0; overflow: hidden; }
+        .ba-handle {
+            position: absolute; top: 0; bottom: 0; width: 1.5px;
+            background: rgba(255,255,255,0.88);
+            box-shadow: 0 0 16px rgba(0,0,0,0.35);
+            cursor: ew-resize; z-index: 20;
+        }
+        .ba-knob {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 40px; height: 40px; border-radius: 9999px;
+            background: rgba(253,251,248,0.82);
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            color: #1B1917; display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.22);
+            border: 1px solid rgba(255,255,255,0.9);
+            transition: transform 0.15s ease;
+        }
+        .ba-knob:active { transform: translate(-50%, -50%) scale(1.08); }
+
+        /* Editorial Skeleton Shimmer */
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .skeleton-shimmer {
+            background: linear-gradient(90deg, rgba(184,107,75,0.06) 25%, rgba(184,107,75,0.16) 50%, rgba(184,107,75,0.06) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 2.2s infinite linear;
+        }
+
+        /* Pulsing Hotspot */
+        @keyframes softPulse {
+            0% { box-shadow: 0 0 0 0 rgba(184, 107, 75, 0.55); }
+            70% { box-shadow: 0 0 0 12px rgba(184, 107, 75, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(184, 107, 75, 0); }
+        }
+        .hotspot-pin { animation: softPulse 2.4s infinite; }
+
+        #planner-3d-viewport canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+        .pb-safe { padding-bottom: calc(env(safe-area-inset-bottom) + 0.5rem); }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-up { animation: fadeUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    </style>
+</head>
+<body class="bg-alabaster-bg text-alabaster-ink dark:bg-obsidian-bg dark:text-obsidian-ink min-h-screen flex flex-col pb-20 lg:pb-0">
+
+    <!-- ==================== SPLASH SCREEN ==================== -->
+    <div id="domi-splash" onclick="dismissSplash()" class="fixed inset-0 z-[100] bg-alabaster-bg dark:bg-obsidian-bg flex flex-col items-center justify-center p-6 cursor-pointer select-none">
+        <div class="splash-anim flex flex-col items-center text-center">
+            <svg class="w-24 h-24 sm:w-28 sm:h-28 mb-4" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="DOMI Logo">
+                <!-- Left Isometric Architectural Volume -->
+                <path d="M50 8 L50 92 L20 75 L20 25 Z" fill="var(--logo-ink)"/>
+                <!-- Cut-out Arch Opening -->
+                <path d="M28 79.5 L28 52 C28 40 42 40 42 52 L42 87.5 Z" fill="var(--logo-bg)"/>
+                <!-- Inner Terracotta Arch Depth -->
+                <path d="M28 79.5 L28 52 C28 42.5 36.5 41 40 46.5 L34 49.5 L34 83 Z" fill="var(--logo-terracotta)"/>
+                <!-- Travertine Structural Isometric Ribs -->
+                <path d="M50 8 L50 50 L82 32 M50 50 L82 68 M50 50 L20 68" stroke="var(--logo-travertine)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <!-- Right Curved 3D Planes of 'D' -->
+                <path d="M53 11 C68 15 78 24 83 34 L74 39 C70 30 62 23 53 20 Z" fill="var(--logo-ink)"/>
+                <path d="M84 37 C87 46 87 56 83 66 L74 61 C77 54 77 47 75 41 Z" fill="var(--logo-ink)"/>
+                <path d="M81 69 C75 79 65 86 53 90 L53 80 C62 77 69 72 73 64 Z" fill="var(--logo-terracotta)"/>
+            </svg>
+            <div class="font-editorial text-4xl sm:text-5xl font-semibold tracking-[0.14em] text-alabaster-ink dark:text-obsidian-ink">DOMI</div>
+            <div class="w-12 h-px bg-alabaster-travertine my-3"></div>
+            <div class="text-[10px] sm:text-[11px] uppercase tracking-[0.26em] text-alabaster-muted dark:text-obsidian-muted font-medium">SPACE · HARMONY · AI DESIGN</div>
+        </div>
+    </div>
+
+    <!-- ==================== HEADER ==================== -->
+    <header class="sticky top-0 z-40 bg-alabaster-card/80 dark:bg-obsidian-card/80 glass-panel border-t-0 border-x-0 px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <div class="w-10 h-10 rounded-2xl bg-alabaster-bg dark:bg-obsidian-surface hairline flex items-center justify-center shadow-xs p-1">
+                <svg class="w-full h-full" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="DOMI">
+                    <path d="M50 8 L50 92 L20 75 L20 25 Z" fill="var(--logo-ink)"/>
+                    <path d="M28 79.5 L28 52 C28 40 42 40 42 52 L42 87.5 Z" fill="var(--logo-bg)"/>
+                    <path d="M28 79.5 L28 52 C28 42.5 36.5 41 40 46.5 L34 49.5 L34 83 Z" fill="var(--logo-terracotta)"/>
+                    <path d="M50 8 L50 50 L82 32 M50 50 L82 68 M50 50 L20 68" stroke="var(--logo-travertine)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M53 11 C68 15 78 24 83 34 L74 39 C70 30 62 23 53 20 Z" fill="var(--logo-ink)"/>
+                    <path d="M84 37 C87 46 87 56 83 66 L74 61 C77 54 77 47 75 41 Z" fill="var(--logo-ink)"/>
+                    <path d="M81 69 C75 79 65 86 53 90 L53 80 C62 77 69 72 73 64 Z" fill="var(--logo-terracotta)"/>
+                </svg>
+            </div>
+            <div class="leading-none">
+                <span class="font-editorial text-2xl font-semibold tracking-[0.08em] block">DOMI</span>
+                <span class="hidden sm:block text-[9px] uppercase tracking-[0.16em] text-alabaster-muted dark:text-obsidian-muted mt-0.5">AI Architecture &amp; 3D Interior Studio</span>
+            </div>
+        </div>
+
+        <!-- Apartment Room Switcher -->
+        <div class="flex items-center gap-1.5 overflow-x-auto max-w-[44vw] sm:max-w-[42vw] py-1" id="room-switcher"></div>
+
+        <!-- Right Controls -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button onclick="openTasteModal()" class="px-3 py-1.5 rounded-full text-xs font-medium bg-alabaster-surface/80 dark:bg-obsidian-surface hover:bg-alabaster-accent hover:text-white dark:hover:bg-obsidian-accent transition flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l1.9 5.8a2 2 0 001.3 1.3L21 12l-5.8 1.9a2 2 0 00-1.3 1.3L12 21l-1.9-5.8a2 2 0 00-1.3-1.3L3 12l5.8-1.9a2 2 0 001.3-1.3L12 3z"/></svg>
+                <span class="hidden md:inline">Тест вкуса</span>
+            </button>
+
+            <!-- Export Dropdown -->
+            <div class="relative">
+                <button onclick="toggleExportMenu()" class="px-3 py-1.5 rounded-full text-xs font-medium hairline bg-alabaster-card dark:bg-obsidian-surface hover:border-alabaster-accent dark:hover:border-obsidian-accent transition flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+                    <span class="hidden sm:inline">Экспорт</span>
+                </button>
+                <div id="export-menu" class="hidden absolute right-0 mt-2 w-60 rounded-2xl bg-alabaster-card dark:bg-obsidian-card glass-panel p-1.5 z-50" style="box-shadow: var(--shadow-float);">
+                    <button onclick="exportPDFProject(); toggleExportMenu(false);" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-medium hover:bg-alabaster-surface dark:hover:bg-obsidian-surface flex items-center gap-2.5 transition">
+                        <svg class="w-4 h-4 text-alabaster-accent dark:text-obsidian-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+                        PDF Дизайн-проект
+                    </button>
+                    <button onclick="openStoryModal(); toggleExportMenu(false);" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-medium hover:bg-alabaster-surface dark:hover:bg-obsidian-surface flex items-center gap-2.5 transition">
+                        <svg class="w-4 h-4 text-alabaster-accent dark:text-obsidian-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18h4"/></svg>
+                        Карточка для сторис 9:16
+                    </button>
+                </div>
+            </div>
+
+            <!-- Settings (API Key for GitHub Pages) -->
+            <button onclick="openSettingsModal()" title="Настройки API" class="w-8 h-8 rounded-full hairline bg-alabaster-card dark:bg-obsidian-surface hover:border-alabaster-accent transition flex items-center justify-center">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+            </button>
+
+            <!-- Theme Toggle -->
+            <button onclick="toggleTheme()" id="btn-theme" title="Сменить тему" class="w-8 h-8 rounded-full hairline bg-alabaster-card dark:bg-obsidian-surface hover:border-alabaster-accent transition flex items-center justify-center">
+                <svg id="icon-moon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+                <svg id="icon-sun" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- DESKTOP TOP NAVIGATION -->
+    <nav class="hidden lg:flex items-center justify-center gap-1.5 bg-alabaster-bg/80 dark:bg-obsidian-bg/80 glass-panel border-t-0 border-x-0 px-4 py-2 sticky top-16 z-30">
+        <button onclick="switchMainTab('studio')" id="dtab-studio" class="dtab px-4 py-2 rounded-full text-xs font-semibold transition flex items-center gap-2">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l1.9 5.8a2 2 0 001.3 1.3L21 12l-5.8 1.9a2 2 0 00-1.3 1.3L12 21l-1.9-5.8a2 2 0 00-1.3-1.3L3 12l5.8-1.9a2 2 0 001.3-1.3L12 3z"/></svg>
+            ИИ-Студия
+        </button>
+        <button onclick="switchMainTab('planner3d')" id="dtab-planner3d" class="dtab px-4 py-2 rounded-full text-xs font-semibold transition flex items-center gap-2">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/></svg>
+            3D-Планнер
+        </button>
+        <button onclick="switchMainTab('xray')" id="dtab-xray" class="dtab px-4 py-2 rounded-full text-xs font-semibold transition flex items-center gap-2">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35M11 8v6M8 11h6"/></svg>
+            Рентген комнаты
+        </button>
+        <button onclick="switchMainTab('project')" id="dtab-project" class="dtab px-4 py-2 rounded-full text-xs font-semibold transition flex items-center gap-2">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+            Мудборд и смета
+        </button>
+        <button onclick="switchMainTab('chat')" id="dtab-chat" class="dtab px-4 py-2 rounded-full text-xs font-semibold transition flex items-center gap-2">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
+            ИИ-Дизайнер
+        </button>
+    </nav>
+
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <main class="flex-1 max-w-[1620px] w-full mx-auto p-3 sm:p-6">
+
+        <!-- ==================== 1. AI STUDIO ==================== -->
+        <section id="sec-studio" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Left Controls -->
+            <div class="lg:col-span-5 xl:col-span-4 space-y-4">
+                <!-- Photo Upload & Demo Rooms -->
+                <div class="bento-card bg-alabaster-card dark:bg-obsidian-card p-5 space-y-3.5">
+                    <div class="flex items-baseline justify-between">
+                        <h2 class="font-editorial text-xl font-semibold">Пространство</h2>
+                        <span id="studio-room-badge" class="text-[11px] uppercase tracking-widest text-alabaster-accent dark:text-obsidian-accent font-semibold">Гостиная</span>
+                    </div>
+                    <div id="dropzone" onclick="document.getElementById('file-upload').click()" class="cursor-pointer border border-dashed border-alabaster-muted/35 dark:border-obsidian-muted/35 hover:border-alabaster-accent dark:hover:border-obsidian-accent rounded-2xl p-4 text-center transition bg-alabaster-bg/60 dark:bg-obsidian-bg/60">
+                        <input type="file" id="file-upload" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)">
+                        <svg class="w-5 h-5 mx-auto mb-1.5 text-alabaster-muted dark:text-obsidian-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+                        <p class="text-xs font-semibold">Загрузить фото комнаты</p>
+                        <p class="text-[11px] text-alabaster-muted dark:text-obsidian-muted mt-0.5">Перетащите файл или нажмите • JPG, PNG, WebP</p>
+                    </div>
+                    <div class="grid grid-cols-4 gap-1.5">
+                        <button onclick="applyDemoPhoto('living')" class="py-1.5 px-1 rounded-xl text-[11px] font-medium hairline bg-alabaster-bg dark:bg-obsidian-surface hover:border-alabaster-accent transition truncate">Гостиная</button>
+                        <button onclick="applyDemoPhoto('bedroom')" class="py-1.5 px-1 rounded-xl text-[11px] font-medium hairline bg-alabaster-bg dark:bg-obsidian-surface hover:border-alabaster-accent transition truncate">Спальня</button>
+                        <button onclick="applyDemoPhoto('kitchen')" class="py-1.5 px-1 rounded-xl text-[11px] font-medium hairline bg-alabaster-bg dark:bg-obsidian-surface hover:border-alabaster-accent transition truncate">Кухня</button>
+                        <button onclick="applyDemoPhoto('hallway')" class="py-1.5 px-1 rounded-xl text-[11px] font-medium hairline bg-alabaster-bg dark:bg-obsidian-surface hover:border-alabaster-accent transition truncate">Прихожая</button>
+                    </div>
+                </div>
+
+                <!-- Studio Modes -->
+                <div class="bento-card bg-alabaster-card dark:bg-obsidian-card p-5 space-y-4">
+                    <div class="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-alabaster-bg dark:bg-obsidian-bg hairline">
+                        <button onclick="setStudioMode('redesign')" id="smode-redesign" class="py-2 rounded-xl text-[11px] font-semibold transition">Редизайн</button>
+                        <button onclick="setStudioMode('brush')" id="smode-brush" class="py-2 rounded-xl text-[11px] font-semibold transition">Кисть замены</button>
+                        <button onclick="setStudioMode('color')" id="smode-color" class="py-2 rounded-xl text-[11px] font-semibold transition">Примерка цвета</button>
+                    </div>
+
+                    <!-- MODE A: FULL REDESIGN -->
+                    <div id="mode-panel-redesign" class="space-y-4">
+                        <div>
+                            <div class="flex justify-between items-baseline mb-2">
+                                <span class="text-xs font-semibold">Кураторский стиль</span>
+                                <span id="active-style-name" class="font-editorial italic text-sm text-alabaster-accent dark:text-obsidian-accent">Джапанди</span>
+                            </div>
+                            <div id="styles-grid" class="grid grid-cols-2 gap-2"></div>
+                        </div>
+
+                        <div>
+                            <span class="block text-xs font-semibold mb-2">Что оставить как есть</span>
+                            <div id="keep-chips" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] text-alabaster-muted dark:text-obsidian-muted mb-1">Площадь (м²)</label>
+                                <input type="number" id="in-area" min="3" max="200" onchange="updateRoomProp('area', Number(this.value))" class="w-full px-3 py-2 text-xs rounded-xl bg-alabaster-bg dark:bg-obsidian-surface hairline focus:outline-none focus:border-alabaster-accent">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-alabaster-muted dark:text-obsidian-muted mb-1">Бюджет</label>
+                                <select id="in-budget" onchange="updateRoomProp('budget', this.value)" class="w-full px-3 py-2 text-xs rounded-xl bg-alabaster-bg dark:bg-obsidian-surface hairline focus:outline-none focus:border-alabaster-accent">
+                                    <option value="Эконом">Эконом</option>
+                                    <option value="Средний">Средний</option>
+                                    <option value="Комфорт">Комфорт</option>
+                                    <option value="Премиум">Премиум</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-alabaster-muted dark:text-obsidian-muted mb-1">Степень изменений</label>
+                                <select id="in-intensity" onchange="updateRoomProp('intensity', this.value)" class="w-full px-3 py-2 text-xs rounded-xl bg-alabaster-bg dark:bg-obsidian-surface hairline focus:outline-none focus:border-alabaster-accent">
+                                    <option value="Декор">Лёгкий декор</option>
+                                    <option value="Частичное обновление">Частичное</option>
+                                    <option value="Полное преображение">Полный редизайн</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-alabaster-muted dark:text-obsidian-muted mb-1">Освещение</label>
+                                <select id="in-lighting" onchange="updateRoomProp('lighting', this.value)" class="w-full px-3 py-2 text-xs rounded-xl bg-alabaster-bg dark:bg-obsidian-surface hairline focus:outline-none focus:border-alabaster-accent">
+                                    <option value="Дневной">Дневной свет</option>
+                                    <option value="Тёплый вечер">Тёплый вечер</option>
+                                    <option value="Золотой час">Золотой час</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <textarea id="in-wishes" rows="2" oninput="updateRoomProp('wishes', this.value)" placeholder="Детали и пожелания (например: столик из травертина, льняные шторы в пол)..." class="w-full px-3 py-2 text-xs rounded-xl bg-alabaster-bg dark:bg-obsidian-surface hairline focus:outline-none focus:border-alabaster-accent resize-none"></textarea>
+
+                        <div class="space-y-2 pt-1">
+                            <button onclick="runFullRedesign()" class="w-full py-3 rounded-2xl bg-alabaster-accent hover:bg-alabaster-accentHover dark:bg-obsidian-accent text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l1.9 5.8a2 2 0 001.3 1.3L21 12l-5.8 1.9a2 2 0 00-1.3 1.3L12 21l-1.9-5.8a2 2 0 00-1.3-1.3L3 12l5.8-1.9a2 2 0 001.3-1.3L12 3z"/></svg>
+                                Преобразить интерьер
+                            </button>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="runDayNightVariant()" class="py-2.5 px-2 rounded-xl hairline bg-alabaster-bg dark:bg-obsidian-surface hover:border-alabaster-accent text-[11px] font-semibold transition">День / Вечер</button>
+                                <button onclick="runGrid2x2()" class="py-2.5 px-2 rounded-xl hairline bg-alabaster-bg dark:bg-obsidian-surface hover:border-alabaster-accent text-[11px] font-semibold transition">Сетка 2×2 (4 стиля)</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MODE B: BRUSH LOCAL REPLACE -->
+                    <div id="mode-panel-brush" class="hidden space-y-3.5">
+                        <p class="text-xs text-alabaster-muted dark:text-obsidian-muted leading-relaxed">
+                            Закрасьте кистью область на фото справа (диван, ковёр, стену или светильник) и опишите, что поставить на это место.
+                        </p>
+                        <div class="flex items-center justify-between gap-2 bg-alabaster-bg dark:bg-obsidian-surface p-2.5 rounded-xl hairline">
+                            <span class="text-[11px] font-semibold">Кисть</span>
+                            <input type="range" id="brush-size" min="12" max="64" value="32" class="w-28 accent-alabaster-accent">
+                            <div class="flex gap-1">
+                                <button onclick="undoBrush()" class="px-2.5 py-1 rounded-lg bg-alabaster-card dark:bg-obsidian-card hairline text-[11px] font-semibold hover:border-alabaster-accent">Отмена</button>
+                                <button onclick="clearBrush()" class="px-2.5 py-1 rounded-lg bg-alabaster-card dark:bg-obsidian-card hairline text-[11px] font-semibold hover:text-red-500">Очистить</button>
+                            </div>
+                        </div>
+                        <input type="text" id="brush-prompt" placeholder="Например: Кресло букле молочного оттенка" class="w-full px-3 py-2.5 text-xs rounded-xl bg-alabaster-bg dark:bg-obsidian-surface hairline focus:outline-none focus:border-alabaster-accent">
+                        <div class="flex flex-wrap gap-1.5">
+                            <button onclick="setBrushPreset('Модульный диван букле тёплого молочного оттенка')" class="px-2.5 py-1 rounded-full bg-alabaster-bg dark:bg-obsidian-surface hairline text-[11px] hover:border-alabaster-accent">Диван букле</button>
+                            <button onclick="setBrushPreset('Фактурный шерстяной ковёр ручной работы')" class="px-2.5 py-1 rounded-full bg-alabaster-bg dark:bg-obsidian-surface hairline text-[11px] hover:border-alabaster-accent">Шерстяной ковёр</button>
+                            <button onclick="setBrushPreset('Минималистичный торшер из латуни и льна с тёплым светом')" class="px-2.5 py-1 rounded-full bg-alabaster-bg dark:bg-obsidian-surface hairline text-[11px] hover:border-alabaster-accent">Торшер латунь</button>
+                            <button onclick="setBrushPreset('Журнальный столик из натурального травертина')" class="px-2.5 py-1 rounded-full bg-alabaster-bg dark:bg-obsidian-surface hairline text-[11px] hover:border-alabaster-accent">Столик травертин</button>
+                            <button onclick="setBrushPreset('Высокое оливковое дерево в керамическом кашпо')" class="px-2.5 py-1 rounded-full bg-alabaster-bg dark:bg-obsidian-surface hairline text-[11px] hover:border-alabaster-accent">Олива в кашпо</button>
+                        </div>
+                        <button onclick="runBrushReplace()" class="w-full py-3 rounded-2xl bg-alabaster-accent hover:bg-alabaster-accentHover dark:bg-obsidian-accent text-white font-semibold text-xs sm:text-sm transition">
+                            Применить локальную замену
+                        </button>
+                    </div>
+
+                    <!-- MODE C: COLOR TRY-ON -->
+                    <div id="mode-panel-color" class="hidden space-y-4">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-semibold">Оттенок стен</span>
+                                <span id="tryon-wall-label" class="text-[11px] font-mono text-alabaster-accent dark:text-obsidian-accent">Тёплый алебастр</span>
+                            </div>
+                            <div id="wall-paints-grid" class="grid grid-cols-6 gap-2"></div>
+                            <div class="flex items-center gap-2 mt-2.5">
+                                <input type="color" id="custom-wall-color" value="#F3EFE8" onchange="selectWallPaint(this.value, 'Свой оттенок')" class="w-7 h-7 rounded-lg cursor-pointer border-0 bg-transparent">
+                                <span class="text-[11px] text-alabaster-muted dark:text-obsidian-muted">Выбрать произвольный оттенок</span>
+                            </div>
+                        </div>
+
+                        <div class="pt-3 hairline-t space-y-2.5">
+                            <span class="block text-xs font-semibold">Примерка текстиля</span>
+                            <div class="grid grid-cols-4 gap-1.5" id="textile-target-btns">
+                                <button onclick="setTextileTarget('none')" data-t="none" class="t-btn py-1.5 rounded-xl text-[11px] font-semibold hairline">Не менять</button>
+                                <button onclick="setTextileTarget('шторы')" data-t="шторы" class="t-btn py-1.5 rounded-xl text-[11px] font-semibold hairline">Шторы</button>
+                                <button onclick="setTextileTarget('плед и подушки')" data-t="плед и подушки" class="t-btn py-1.5 rounded-xl text-[11px] font-semibold hairline">Текстиль</button>
+                                <button onclick="setTextileTarget('ковёр')" data-t="ковёр" class="t-btn py-1.5 rounded-xl text-[11px] font-semibold hairline">Ковёр</button>
+                            </div>
+                            <div id="textile-colors-grid" class="flex gap-2 flex-wrap"></div>
+                        </div>
+
+                        <button onclick="runColorTryOn()" class="w-full py-3 rounded-2xl bg-alabaster-accent hover:bg-alabaster-accentHover dark:bg-obsidian-accent text-white font-semibold text-xs sm:text-sm transition">
+                            Примерить оттенки
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Visual Stage -->
+            <div class="lg:col-span-7 xl:col-span-8 space-y-4">
+                <div class="bento-card bg-alabaster-card dark:bg-obsidian-card p-3.5 sm:p-5 space-y-3.5">
+                    <!-- Stage Top Bar -->
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-1 bg-alabaster-bg dark:bg-obsidian-bg p-1 rounded-full hairline">
+                            <button onclick="setViewMode('slider')" id="vmode-slider" class="px-3 py-1 rounded-full text-[11px] font-semibold transition">До / После</button>
+                            <button onclick="setViewMode('daynight')" id="vmode-daynight" class="px-3 py-1 rounded-full text-[11px] font-semibold transition">День / Вечер</button>
+                            <button onclick="setViewMode('grid2x2')" id="vmode-grid2x2" class="px-3 py-1 rounded-full text-[11px] font-semibold transition">Сетка 2×2</button>
+                        </div>
+
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="toggleHotspots()" id="btn-hotspots" class="px-3 py-1.5 rounded-full text-[11px] font-semibold hairline bg-alabaster-bg dark:bg-obsidian-surface hover:border-alabaster-accent transition flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><circle cx="7" cy="7" r="1"/></svg>
+                                Shop the Look
+                            </button>
+                            <button onclick="openFullscreenPreview()" title="На весь экран" class="p-1.5 rounded-full hairline bg-alabaster-bg dark:bg-obsidian-surface hover:border-alabaster-accent transition">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>
+                            </button>
+                            <button onclick="downloadActivePNG()" class="px-3 py-1.5 rounded-full text-[11px] font-semibold bg-alabaster-ink dark:bg-obsidian-ink text-alabaster-card dark:text-obsidian-bg hover:opacity-90 transition">
+                                PNG
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Main Viewport -->
+                    <div id="stage-viewport" class="relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-alabaster-surface dark:bg-obsidian-surface hairline">
+                        <!-- 1. Single Image -->
+                        <img id="stage-img-single" src="" alt="Комната" class="w-full h-full object-cover">
+
+                        <!-- 2. Before / After Slider -->
+                        <div id="stage-ba" class="hidden ba-container w-full h-full">
+                            <img id="stage-img-after" src="" alt="После" class="w-full h-full object-cover pointer-events-none">
+                            <div id="stage-ba-before-wrap" class="ba-before-wrap" style="clip-path: inset(0 50% 0 0);">
+                                <img id="stage-img-before" src="" alt="До" class="w-full h-full object-cover pointer-events-none">
+                            </div>
+                            <span id="ba-label-left" class="absolute top-3.5 left-3.5 z-10 px-3 py-1 rounded-full text-[11px] font-medium bg-black/45 text-white backdrop-blur-md pointer-events-none">До</span>
+                            <span id="ba-label-right" class="absolute top-3.5 right-3.5 z-10 px-3 py-1 rounded-full text-[11px] font-medium bg-alabaster-accent/90 text-white backdrop-blur-md pointer-events-none">После • Domi</span>
+                            <div id="stage-ba-handle" class="ba-handle" style="left: 50%;">
+                                <div class="ba-knob">
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18l-6-6 6-6M15 6l6 6-6 6"/></svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. Grid 2x2 -->
+                        <div id="stage-grid2x2" class="hidden w-full h-full grid grid-cols-2 grid-rows-2 gap-1.5 p-1.5 bg-alabaster-bg dark:bg-obsidian-bg"></div>
+
+                        <!-- 4. Brush Canvas -->
+                        <canvas id="brush-canvas" class="hidden absolute inset-0 w-full h-full z-25 cursor-crosshair touch-none"></canvas>
+
+                        <!-- 5. Hotspots -->
+                        <div id="hotspots-layer" class="hidden absolute inset-0 z-25 pointer-events-none"></div>
+
+                        <!-- Hotspot Popover -->
+                        <div id="hotspot-popover" class="hidden absolute z-30 w-64 p-4 rounded-2xl bg-alabaster-card/95 dark:bg-obsidian-card/95 glass-panel space-y-2 animate-fade-up" style="box-shadow: var(--shadow-float);">
+                            <div class="flex justify-between items-start gap-2">
+                                <h4 id="hp-name" class="text-xs font-bold leading-snug">Предмет</h4>
+                                <button onclick="closeHotspotPopover()" class="text-alabaster-muted hover:text-alabaster-ink text-xs">✕</button>
+                            </div>
+                            <div class="text-[11px] text-alabaster-muted dark:text-obsidian-muted space-y-0.5">
+                                <div><span class="font-semibold text-alabaster-ink dark:text-obsidian-ink">Габариты:</span> <span id="hp-dims">—</span></div>
+                                <div><span class="font-semibold text-alabaster-ink dark:text-obsidian-ink">Материал:</span> <span id="hp-mat">—</span></div>
+                            </div>
+                            <div class="flex items-center justify-between pt-1.5">
+                                <span id="hp-price" class="text-xs font-bold text-alabaster-accent dark:text-obsidian-accent">0 ₽</span>
+                                <div class="flex gap-1.5">
+                                    <button id="hp-add-btn" class="px-2.5 py-1 rounded-full bg-alabaster-accent text-white text-[11px] font-semibold hover:bg-alabaster-accentHover">+ В смету</button>
+                                    <a id="hp-search-link" href="#" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-full hairline bg-alabaster-bg dark:bg-obsidian-surface text-[11px] font-semibold hover:border-alabaster-accent">Найти</a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Editorial Skeleton Loader -->
+                        <div id="studio-loader" class="hidden absolute inset-0 z-40 bg-alabaster-card/92 dark:bg-obsidian-card/92 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center">
+                            <div class="w-48 h-1.5 rounded-full overflow-hidden bg-alabaster-surface dark:bg-obsidian-surface mb-4">
+                                <div class="w-full h-full skeleton-shimmer"></div>
+                            </div>
+                            <h3 class="font-editorial text-2xl font-semibold">Создаём интерьер</h3>
+                            <p id="loader-status" class="text-xs text-alabaster-muted dark:text-obsidian-muted mt-1 max-w-xs">Анализируем пропорции, свет и материалы...</p>
+                        </div>
+                    </div>
+
+                    <!-- Version History Strip -->
+                    <div class="pt-1">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[11px] uppercase tracking-widest text-alabaster-muted dark:text-obsidian-muted font-semibold">История версий</span>
+                            <span id="history-count" class="text-[11px] text-alabaster-muted dark:text-obsidian-muted">0</span>
+                        </div>
+                        <div id="history-strip" class="flex gap-2 overflow-x-auto pb-1"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 2. 3D PLANNER ==================== -->
+        <section id="sec-planner3d" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Left 3D Controls -->
+            <div class="lg:col-span-4 xl:col-span-3 bento-card bg-alabaster-card dark:bg-obsidian-card p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-editorial text-2xl font-semibold">3D-Планнер</h2>
+                    <button onclick="toggle3DAtmosphere()" id="btn-3d-atmo" class="px-3 py-1 rounded-full text-[11px] font-semibold hairline bg-alabaster-bg dark:bg-obsidian-surface hover:border-alabaster-accent transition">Дневной свет</button>
+                </div>
+
+                <!-- Live Harmony Index -->
+                <div class="p-3.5 rounded-2xl bg-alabaster-bg dark:bg-obsidian-surface hairline space-y-2">
+                    <div class="flex items-baseline justify-between">
+                        <span class="text-[11px] uppercase tracking-wider text-alabaster-muted dark:text-obsidian-muted font-semibold">Индекс гармонии</span>
+                        <span id="harmony-3d-val" class="font-editorial text-xl font-semibold text-alabaster-sage">84%</span>
+                    </div>
+                    <div class="w-full h-1.5 rounded-full bg-alabaster-surface dark:bg-obsidian-bg overflow-hidden">
+                        <div id="harmony-3d-bar" class="h-full bg-alabaster-sage transition-all duration-500" style="width: 84%"></div>
+                    </div>
+                    <div id="harmony-3d-tip" class="flex items-center justify-between gap-2 pt-0.5 text-[11px] text-alabaster-muted dark:text-obsidian-muted"></div>
+                </div>
+
+                <!-- Room Dims & PBR Materials -->
+                <div class="space-y-3 p-3.5 rounded-2xl bg-alabaster-bg dark:bg-obsidian-surface hairline">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <div class="flex justify-between text-[11px]"><span>Ширина</span><b id="val-3d-w">5.2 м</b></div>
+                            <input type="range" id="in-3d-w" min="3.2" max="8.0" step="0.2" value="5.2" oninput="update3DRoom('width', parseFloat(this.value))" class="w-full accent-alabaster-accent">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[11px]"><span>Длина</span><b id="val-3d-d">4.4 м</b></div>
+                            <input type="range" id="in-3d-d" min="3.2" max="8.0" step="0.2" value="4.4" oninput="update3DRoom('depth', parseFloat(this.value))" class="w-full accent-alabaster-accent">
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-semibold">Пол</span>
+                        <div class="flex gap-1.5" id="floor-3d-btns"></div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-semibold">Стены</span>
+                        <div class="flex gap-1.5" id="wall-3d-btns"></div>
+                    </div>
+                </div>
+
+                <!-- Designer 3D Catalog -->
+                <div>
+                    <span class="block text-xs font-semibold mb-2">Дизайнерская мебель</span>
+                    <div id="catalog-3d-grid" class="grid grid-cols-2 gap-1.5 max-h-56 overflow-y-auto pr-1"></div>
+                </div>
+
+                <!-- HERO BRIDGE -->
+                <button onclick="revive3DToPhoto()" class="w-full py-3.5 px-4 rounded-2xl bg-alabaster-accent hover:bg-alabaster-accentHover dark:bg-obsidian-accent text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l1.9 5.8a2 2 0 001.3 1.3L21 12l-5.8 1.9a2 2 0 00-1.3 1.3L12 21l-1.9-5.8a2 2 0 00-1.3-1.3L3 12l5.8-1.9a2 2 0 001.3-1.3L12 3z"/></svg>
+                    Оживить 3D в фото
+                </button>
+            </div>
+
+            <!-- Right 3D Viewport -->
+            <div class="lg:col-span-8 xl:col-span-9 bento-card bg-alabaster-card dark:bg-obsidian-card p-3.5 relative overflow-hidden">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 px-1">
+                    <div class="flex items-center gap-1 bg-alabaster-bg dark:bg-obsidian-bg p-1 rounded-full hairline">
+                        <button onclick="set3DCam('iso')" class="px-3 py-1 rounded-full text-[11px] font-semibold hover:bg-alabaster-card dark:hover:bg-obsidian-surface transition">Изометрия</button>
+                        <button onclick="set3DCam('eye')" class="px-3 py-1 rounded-full text-[11px] font-semibold hover:bg-alabaster-card dark:hover:bg-obsidian-surface transition">Уровень глаз</button>
+                        <button onclick="set3DCam('top')" class="px-3 py-1 rounded-full text-[11px] font-semibold hover:bg-alabaster-card dark:hover:bg-obsidian-surface transition">Сверху</button>
+                    </div>
+                    <span class="text-[11px] text-alabaster-muted dark:text-obsidian-muted hidden sm:inline">Вращение — тяните фон • Перемещение — тяните предмет • Зум — колесо</span>
+                </div>
+
+                <div id="planner-3d-viewport" class="w-full h-[54vh] lg:h-[68vh] rounded-2xl overflow-hidden bg-[#EFECE6] relative cursor-grab active:cursor-grabbing"></div>
+
+                <!-- Floating Glass Inspector -->
+                <div id="inspector-3d" class="hidden absolute bottom-7 left-1/2 -translate-x-1/2 z-20 bg-alabaster-card/85 dark:bg-obsidian-card/85 glass-panel rounded-full px-4 py-2 flex flex-wrap items-center justify-center gap-2.5 max-w-[94%]" style="box-shadow: var(--shadow-float);">
+                    <span id="insp3d-name" class="text-xs font-bold pr-2 border-r border-black/10 dark:border-white/10">Диван</span>
+                    <button onclick="rotate3DItem(45)" class="px-2 py-1 rounded-full bg-alabaster-bg dark:bg-obsidian-surface text-[11px] font-semibold hairline">+45°</button>
+                    <input type="range" id="insp3d-scale" min="0.75" max="1.3" step="0.05" value="1" oninput="scale3DItem(parseFloat(this.value))" class="w-16 accent-alabaster-accent" title="Масштаб">
+                    <div id="insp3d-colors" class="flex items-center gap-1 pl-2 border-l border-black/10 dark:border-white/10"></div>
+                    <button onclick="duplicate3DItem()" title="Дублировать" class="p-1.5 rounded-full hover:bg-alabaster-surface dark:hover:bg-obsidian-surface transition">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                    </button>
+                    <button onclick="delete3DItem()" title="Удалить" class="p-1.5 rounded-full text-red-500 hover:bg-red-500/10 transition">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6h14z"/></svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 3. ROOM X-RAY ==================== -->
+        <section id="sec-xray" class="hidden max-w-5xl mx-auto space-y-5">
+            <div class="bento-card bg-alabaster-card dark:bg-obsidian-card p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <img id="xray-thumb" src="" alt="" class="w-24 h-18 rounded-2xl object-cover hairline shrink-0">
+                    <div>
+                        <h2 class="font-editorial text-2xl font-semibold">Рентген комнаты</h2>
+                        <p class="text-xs text-alabaster-muted dark:text-obsidian-muted mt-0.5">Профессиональный аудит света, пропорций, текстиля и визуального шума без ремонта.</p>
+                    </div>
+                </div>
+                <button onclick="runRoomXRay()" class="w-full sm:w-auto px-6 py-3 rounded-full bg-alabaster-accent hover:bg-alabaster-accentHover dark:bg-obsidian-accent text-white font-semibold text-xs sm:text-sm transition shrink-0">
+                    Запустить аудит
+                </button>
+            </div>
+
+            <div id="xray-loader" class="hidden bento-card bg-alabaster-card dark:bg-obsidian-card p-10 text-center space-y-3">
+                <div class="w-40 h-1.5 mx-auto rounded-full overflow-hidden bg-alabaster-surface dark:bg-obsidian-surface"><div class="w-full h-full skeleton-shimmer"></div></div>
+                <p class="text-xs text-alabaster-muted dark:text-obsidian-muted">Оцениваем освещение, масштаб мебели и композицию...</p>
+            </div>
+
+            <div id="xray-results" class="hidden grid grid-cols-1 md:grid-cols-12 gap-5 animate-fade-up">
+                <div class="md:col-span-4 bento-card bg-alabaster-card dark:bg-obsidian-card p-6 flex flex-col items-center justify-center text-center space-y-3">
+                    <div class="relative w-36 h-36">
+                        <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                            <circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="6" class="text-alabaster-surface dark:text-obsidian-surface"></circle>
+                            <circle id="xray-ring" cx="60" cy="60" r="52" fill="none" stroke="#B86B4B" stroke-width="6" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="100" class="transition-all duration-700"></circle>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="xray-score" class="font-editorial text-4xl font-semibold">0</span>
+                            <span class="text-[10px] uppercase tracking-widest text-alabaster-muted">из 100</span>
+                        </div>
+                    </div>
+                    <h3 class="font-editorial text-xl font-semibold">Индекс гармонии</h3>
+                    <p id="xray-summary" class="text-xs text-alabaster-muted dark:text-obsidian-muted leading-relaxed"></p>
+                </div>
+
+                <div class="md:col-span-8 space-y-4">
+                    <div class="bento-card bg-alabaster-card dark:bg-obsidian-card p-5 space-y-3">
+                        <h3 class="text-[11px] uppercase tracking-widest font-semibold text-alabaster-accent dark:text-obsidian-accent">Точки роста и визуальный шум</h3>
+                        <div id="xray-issues-list" class="space-y-2.5"></div>
+                    </div>
+                    <div class="bento-card bg-alabaster-card dark:bg-obsidian-card p-5 space-y-3">
+                        <h3 class="text-[11px] uppercase tracking-widest font-semibold text-alabaster-sage">Быстрые улучшения без ремонта</h3>
+                        <div id="xray-wins-list" class="space-y-2"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 4. MOODBOARD & BUDGET ==================== -->
+        <section id="sec-project" class="hidden max-w-6xl mx-auto space-y-4">
+            <div class="flex gap-1 bg-alabaster-card dark:bg-obsidian-card p-1 rounded-full hairline w-fit">
+                <button onclick="setProjectSubTab('moodboard')" id="ptab-moodboard" class="px-4 py-1.5 rounded-full text-xs font-semibold transition">Мудборд</button>
+                <button onclick="setProjectSubTab('shopping')" id="ptab-shopping" class="px-4 py-1.5 rounded-full text-xs font-semibold transition">Смета покупок</button>
+                <button onclick="setProjectSubTab('dna')" id="ptab-dna" class="px-4 py-1.5 rounded-full text-xs font-semibold transition">ДНК квартиры</button>
+            </div>
+
+            <!-- Moodboard -->
+            <div id="pcontent-moodboard" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="bento-card bg-alabaster-card dark:bg-obsidian-card p-5 space-y-4">
+                    <div class="flex justify-between items-baseline">
+                        <h3 class="font-editorial text-2xl font-semibold">Палитра 60 / 30 / 10</h3>
+                        <span class="text-[11px] text-alabaster-muted">Клик копирует HEX</span>
+                    </div>
+                    <div id="mb-bar" class="h-4 w-full rounded-full overflow-hidden flex hairline"></div>
+                    <div id="mb-palette" class="space-y-2"></div>
+                </div>
+                <div class="space-y-4">
+                    <div class="bento-card bg-alabaster-card dark:bg-obsidian-card p-5 space-y-3">
+                        <h3 class="font-editorial text-xl font-semibold">Фактуры и материалы</h3>
+                        <div id="mb-materials" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                    </div>
+                    <div class="bento-card bg-alabaster-card dark:bg-obsidian-card p-5 space-y-3">
+                        <h3 class="font-editorial text-xl font-semibold">Сценарии освещения</h3>
+                        <div id="mb-lighting" class="space-y-2"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Shopping List -->
+            <div id="pcontent-shopping" class="hidden bento-card bg-alabaster-card dark:bg-obsidian-card p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex gap-1 bg-alabaster-bg dark:bg-obsidian-surface p-1 rounded-full hairline">
+                        <button onclick="setShopScope('room')" id="shop-scope-room" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition">Текущая комната</button>
+                        <button onclick="setShopScope('all')" id="shop-scope-all" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition">Вся квартира</button>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-[11px] text-alabaster-muted">Куплено / Бюджет</div>
+                        <div class="font-editorial text-xl font-semibold"><span id="shop-bought-sum" class="text-alabaster-sage">0 ₽</span> / <span id="shop-total-sum">0 ₽</span></div>
+                    </div>
+                </div>
+                <div class="w-full h-2 bg-alabaster-surface dark:bg-obsidian-surface rounded-full overflow-hidden">
+                    <div id="shop-progress" class="h-full bg-alabaster-sage transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <div class="flex flex-wrap sm:flex-nowrap gap-2">
+                    <input type="text" id="shop-in-name" placeholder="Добавить позицию..." class="flex-1 px-3.5 py-2 text-xs rounded-xl bg-alabaster-bg dark:bg-obsidian-surface hairline focus:outline-none focus:border-alabaster-accent">
+                    <select id="shop-in-cat" class="px-3 py-2 text-xs rounded-xl bg-alabaster-bg dark:bg-obsidian-surface hairline">
+                        <option value="Мебель">Мебель</option>
+                        <option value="Свет">Свет</option>
+                        <option value="Текстиль">Текстиль</option>
+                        <option value="Декор">Декор</option>
+                    </select>
+                    <input type="number" id="shop-in-price" placeholder="Цена ₽" class="w-28 px-3 py-2 text-xs rounded-xl bg-alabaster-bg dark:bg-obsidian-surface hairline focus:outline-none focus:border-alabaster-accent">
+                    <button onclick="addManualShopItem()" class="px-4 py-2 rounded-xl bg-alabaster-accent text-white text-xs font-semibold hover:bg-alabaster-accentHover">Добавить</button>
+                </div>
+                <div id="shop-list-container" class="space-y-2"></div>
+            </div>
+
+            <!-- Apartment DNA -->
+            <div id="pcontent-dna" class="hidden space-y-4">
+                <div class="bento-card bg-alabaster-card dark:bg-obsidian-card p-5 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-editorial text-2xl font-semibold">ДНК всей квартиры</h3>
+                            <p id="dna-style-mix" class="text-xs text-alabaster-muted dark:text-obsidian-muted"></p>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[11px] text-alabaster-muted">Сводная смета</div>
+                            <div id="dna-total-budget" class="font-editorial text-2xl font-semibold text-alabaster-accent dark:text-obsidian-accent">0 ₽</div>
+                        </div>
+                    </div>
+                    <div id="dna-palette-row" class="flex gap-2 flex-wrap"></div>
+                </div>
+                <div id="dna-rooms-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+            </div>
+        </section>
+
+        <!-- ==================== 5. AI CHAT ==================== -->
+        <section id="sec-chat" class="hidden max-w-4xl mx-auto bento-card bg-alabaster-card dark:bg-obsidian-card flex flex-col h-[72vh] overflow-hidden">
+            <div class="p-4 hairline-b flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-alabaster-ink dark:bg-obsidian-ink text-alabaster-card dark:text-obsidian-bg flex items-center justify-center font-editorial text-lg font-semibold">D</div>
+                <div>
+                    <h2 class="font-editorial text-xl font-semibold leading-none">ИИ-Дизайнер Domi</h2>
+                    <p id="chat-context-label" class="text-[11px] text-alabaster-muted dark:text-obsidian-muted mt-1">В контексте текущей комнаты и сметы</p>
+                </div>
+            </div>
+            <div class="px-4 py-2.5 hairline-b flex gap-1.5 overflow-x-auto shrink-0">
+                <button onclick="sendQuickChat('Как визуально расширить пространство?')" class="px-3 py-1.5 rounded-full bg-alabaster-bg dark:bg-obsidian-surface hairline hover:border-alabaster-accent text-[11px] font-medium whitespace-nowrap">Расширить пространство</button>
+                <button onclick="sendQuickChat('Подбери идеальные шторы и ковёр')" class="px-3 py-1.5 rounded-full bg-alabaster-bg dark:bg-obsidian-surface hairline hover:border-alabaster-accent text-[11px] font-medium whitespace-nowrap">Шторы и ковёр</button>
+                <button onclick="sendQuickChat('Идеи декора до 10 000 ₽')" class="px-3 py-1.5 rounded-full bg-alabaster-bg dark:bg-obsidian-surface hairline hover:border-alabaster-accent text-[11px] font-medium whitespace-nowrap">Декор до 10 000 ₽</button>
+                <button onclick="sendQuickChat('Собери вечерний сценарий света')" class="px-3 py-1.5 rounded-full bg-alabaster-bg dark:bg-obsidian-surface hairline hover:border-alabaster-accent text-[11px] font-medium whitespace-nowrap">Вечерний свет</button>
+            </div>
+            <div id="chat-feed" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+            <form onsubmit="handleChatSend(event)" class="p-3 hairline-t flex gap-2">
+                <input type="text" id="chat-input" placeholder="Спросите о цвете, свете, мебели или бюджете..." class="flex-1 px-4 py-2.5 text-xs rounded-full bg-alabaster-bg dark:bg-obsidian-surface hairline focus:outline-none focus:border-alabaster-accent">
+                <button type="submit" class="px-5 py-2.5 rounded-full bg-alabaster-accent hover:bg-alabaster-accentHover dark:bg-obsidian-accent text-white text-xs font-semibold transition">Отправить</button>
+            </form>
+        </section>
+    </main>
+
+    <!-- ==================== MOBILE BOTTOM TAB BAR ==================== -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-alabaster-card/85 dark:bg-obsidian-card/85 glass-panel border-b-0 border-x-0 px-2 pt-2 pb-safe grid grid-cols-5 gap-1">
+        <button onclick="switchMainTab('studio')" id="mtab-studio" class="mtab flex flex-col items-center gap-1 py-1 text-[10px] font-semibold">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l1.9 5.8a2 2 0 001.3 1.3L21 12l-5.8 1.9a2 2 0 00-1.3 1.3L12 21l-1.9-5.8a2 2 0 00-1.3-1.3L3 12l5.8-1.9a2 2 0 001.3-1.3L12 3z"/></svg>
+            Студия
+        </button>
+        <button onclick="switchMainTab('planner3d')" id="mtab-planner3d" class="mtab flex flex-col items-center gap-1 py-1 text-[10px] font-semibold">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/></svg>
+            3D
+        </button>
+        <button onclick="switchMainTab('xray')" id="mtab-xray" class="mtab flex flex-col items-center gap-1 py-1 text-[10px] font-semibold">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+            Рентген
+        </button>
+        <button onclick="switchMainTab('project')" id="mtab-project" class="mtab flex flex-col items-center gap-1 py-1 text-[10px] font-semibold">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+            Проект
+        </button>
+        <button onclick="switchMainTab('chat')" id="mtab-chat" class="mtab flex flex-col items-center gap-1 py-1 text-[10px] font-semibold">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
+            ИИ
+        </button>
+    </nav>
+
+    <!-- ==================== MODALS ==================== -->
+    <!-- Add Room -->
+    <div id="modal-add-room" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bento-card bg-alabaster-card dark:bg-obsidian-card p-6 w-full max-w-sm space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="font-editorial text-2xl font-semibold">Новая комната</h3>
+                <button onclick="closeAddRoomModal()" class="text-alabaster-muted hover:text-alabaster-ink text-sm">✕</button>
+            </div>
+            <div class="space-y-3">
+                <input type="text" id="new-room-name" placeholder="Название (например: Кабинет)" class="w-full px-3.5 py-2.5 text-xs rounded-xl bg-alabaster-bg dark:bg-obsidian-surface hairline focus:outline-none focus:border-alabaster-accent">
+                <input type="number" id="new-room-area" value="14" min="3" max="150" placeholder="Площадь м²" class="w-full px-3.5 py-2.5 text-xs rounded-xl bg-alabaster-bg dark:bg-obsidian-surface hairline focus:outline-none focus:border-alabaster-accent">
+            </div>
+            <button onclick="confirmAddRoom()" class="w-full py-2.5 rounded-full bg-alabaster-accent text-white text-xs font-semibold hover:bg-alabaster-accentHover">Добавить в квартиру</button>
+        </div>
+    </div>
+
+    <!-- Settings (Gemini API Key for GitHub Pages) -->
+    <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bento-card bg-alabaster-card dark:bg-obsidian-card p-6 w-full max-w-md space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="font-editorial text-2xl font-semibold">Настройки ИИ (API)</h3>
+                <button onclick="closeSettingsModal()" class="text-alabaster-muted hover:text-alabaster-ink text-sm">✕</button>
+            </div>
+            <p class="text-xs text-alabaster-muted dark:text-obsidian-muted leading-relaxed">
+                Если вы опубликовали Domi на GitHub Pages, вставьте свой бесплатный <b>Gemini API Key</b> (из Google AI Studio). Ключ хранится только в вашем браузере.
+            </p>
+            <input type="password" id="in-api-key" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 text-xs rounded-xl bg-alabaster-bg dark:bg-obsidian-surface hairline focus:outline-none focus:border-alabaster-accent font-mono">
+            <div class="flex gap-2">
+                <button onclick="saveApiKey()" class="flex-1 py-2.5 rounded-full bg-alabaster-accent text-white text-xs font-semibold hover:bg-alabaster-accentHover">Сохранить ключ</button>
+                <button onclick="clearApiKey()" class="px-4 py-2.5 rounded-full hairline text-xs font-semibold hover:text-red-500">Очистить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Taste Test -->
+    <div id="modal-taste" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bento-card bg-alabaster-card dark:bg-obsidian-card p-6 w-full max-w-md space-y-4">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h3 class="font-editorial text-2xl font-semibold leading-none">Тест вкуса</h3>
+                    <p id="taste-step-label" class="text-[11px] text-alabaster-muted mt-1">Карточка 1 из 5</p>
+                </div>
+                <button onclick="closeTasteModal()" class="w-8 h-8 rounded-full hairline flex items-center justify-center text-xs">✕</button>
+            </div>
+            <div id="taste-card-stage" class="relative h-72 rounded-2xl overflow-hidden select-none touch-none"></div>
+            <div id="taste-actions" class="grid grid-cols-2 gap-3">
+                <button onclick="voteTaste(false)" class="py-3 rounded-full hairline bg-alabaster-bg dark:bg-obsidian-surface text-xs font-semibold hover:border-red-400 transition">Не моё</button>
+                <button onclick="voteTaste(true)" class="py-3 rounded-full bg-alabaster-accent hover:bg-alabaster-accentHover text-white text-xs font-semibold transition">Близко</button>
+            </div>
+            <div id="taste-result" class="hidden space-y-3 text-center">
+                <div class="p-4 rounded-2xl bg-alabaster-bg dark:bg-obsidian-surface hairline space-y-2">
+                    <div class="text-[10px] uppercase tracking-widest text-alabaster-accent font-semibold">Ваша формула стиля</div>
+                    <h4 id="taste-mix-title" class="font-editorial text-2xl font-semibold">70% Джапанди + 30% Минимализм</h4>
+                    <div id="taste-mix-swatches" class="flex justify-center gap-2 pt-1"></div>
+                </div>
+                <button onclick="applyTasteResult()" class="w-full py-3 rounded-full bg-alabaster-accent text-white text-xs font-semibold">Применить к студии</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Story 9:16 Export -->
+    <div id="modal-story" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bento-card bg-alabaster-card dark:bg-obsidian-card p-5 w-full max-w-sm space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="font-editorial text-xl font-semibold">Карточка 9:16 для сторис</h3>
+                <button onclick="closeStoryModal()" class="text-alabaster-muted text-sm">✕</button>
+            </div>
+            <div class="flex justify-center bg-alabaster-bg dark:bg-obsidian-surface p-3 rounded-2xl">
+                <canvas id="story-canvas" width="1080" height="1920" class="h-[54vh] w-auto rounded-xl shadow-lg hairline"></canvas>
+            </div>
+            <button onclick="downloadStoryPNG()" class="w-full py-3 rounded-full bg-alabaster-accent text-white text-xs font-semibold">Скачать PNG (1080×1920)</button>
+        </div>
+    </div>
+
+    <!-- Fullscreen Image Preview -->
+    <div id="modal-fullscreen" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
+        <img id="fullscreen-img" src="" class="max-w-full max-h-[90vh] rounded-2xl shadow-2xl object-contain">
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-20 lg:bottom-6 right-5 z-50 px-4 py-2.5 rounded-full bg-alabaster-ink dark:bg-obsidian-ink text-alabaster-card dark:text-obsidian-bg text-xs font-semibold shadow-xl transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        Готово
+    </div>
+
+    <script>
+        // =====================================================================
+        // 1. CONSTANTS & EDITORIAL CURATION
+        // =====================================================================
+
+        const STYLES = [
+            { id: 'japandi', name: 'Джапанди', desc: 'Тишина, дуб, лён и воздух', en: 'Japandi architectural minimalism, warm oak, linen, travertine', colors: ['#EFEAE2', '#C5B8A5', '#7D634C'] },
+            { id: 'minimal', name: 'Тёплый минимализм', desc: 'Чистые линии и мягкий беж', en: 'Warm Minimalism, architectural plaster, boucle, soft beige', colors: ['#F7F4EF', '#DFD6C7', '#A69580'] },
+            { id: 'scandi', name: 'Сканди', desc: 'Светлый дуб и мягкий уют', en: 'Refined Nordic Scandinavian, pale oak, wool rug, natural daylight', colors: ['#F5F5F2', '#D9C5A9', '#6E7D6B'] },
+            { id: 'midcentury', name: 'Mid-Century', desc: 'Орех, геометрия и латунь', en: 'Mid-Century Modern, walnut wood, sculpted armchair, brass accents', colors: ['#F2ECE1', '#8C583A', '#C88A4B'] },
+            { id: 'neoclassic', name: 'Неоклассика', desc: 'Молдинги, бархат и шампань', en: 'Parisian Neoclassical, wall moldings, herringbone parquet, brass', colors: ['#F6F3EE', '#D8CFC4', '#B89B6A'] },
+            { id: 'loft', name: 'Мягкий лофт', desc: 'Микроцемент, кожа и графит', en: 'Soft Architectural Loft, microcement, warm leather, black steel', colors: ['#D4CFC7', '#8F8A83', '#9E5A3E'] },
+            { id: 'boho', name: 'Бохо', desc: 'Ротанг, керамика, терракота', en: 'Elevated Natural Boho, terracotta, linen, artisanal ceramics', colors: ['#F5EDE2', '#D99B78', '#B86B4B'] },
+            { id: 'biophilic', name: 'Биофилия', desc: 'Растения, камень и живой свет', en: 'Biophilic Organic Luxury, indoor olive tree, travertine, daylight', colors: ['#F2F4EE', '#C8D3C2', '#6E7D6B'] }
+        ];
+
+        const KEEP_OPTIONS = ['Пол', 'Окна', 'Планировка', 'Крупная мебель', 'Двери'];
+
+        const WALL_PAINTS = [
+            { hex: '#F3EFE8', name: 'Тёплый алебастр' }, { hex: '#E5DDD0', name: 'Кашемир' },
+            { hex: '#C8D3C7', name: 'Шалфей' }, { hex: '#D9C4BE', name: 'Пыльная роза' },
+            { hex: '#B86B4B', name: 'Терракота' }, { hex: '#8A947B', name: 'Оливковый' },
+            { hex: '#D3C5B4', name: 'Тёплый тауп' }, { hex: '#C5D1D9', name: 'Туманный синий' },
+            { hex: '#E8D9B5', name: 'Сливочный' }, { hex: '#9E9B95', name: 'Тёплый серый' },
+            { hex: '#3E4045', name: 'Графит' }, { hex: '#2F3D38', name: 'Хвойный' }
+        ];
+
+        const TEXTILE_COLORS = ['#F4F0E8', '#D8C8B4', '#B86B4B', '#6E7D6B', '#8A947B', '#46505A', '#C9B393', '#C9B1A8'];
+
+        const TASTE_CARDS = [
+            { styleId: 'japandi', title: 'Тишина Джапанди', tags: ['Травертин', 'Натуральный дуб', 'Лён'], colors: ['#EFEAE2', '#C5B8A5', '#7D634C'] },
+            { styleId: 'minimal', title: 'Тёплый минимализм', tags: ['Штукатурка', 'Букле', 'Воздух'], colors: ['#F7F4EF', '#DFD6C7', '#A69580'] },
+            { styleId: 'midcentury', title: 'Эстетика Mid-Century', tags: ['Орех', 'Латунь', 'Графика'], colors: ['#F2ECE1', '#8C583A', '#C88A4B'] },
+            { styleId: 'neoclassic', title: 'Парижская неоклассика', tags: ['Молдинги', 'Ёлочка', 'Шампань'], colors: ['#F6F3EE', '#D8CFC4', '#B89B6A'] },
+            { styleId: 'biophilic', title: 'Живая биофилия', tags: ['Олива', 'Камень', 'Мягкий свет'], colors: ['#F2F4EE', '#C8D3C2', '#6E7D6B'] }
+        ];
+
+        const CATALOG_3D = [
+            { type: 'sofa', name: 'Модульный диван', color: '#E8E2D9' },
+            { type: 'armchair', name: 'Кресло букле', color: '#F2EDE4' },
+            { type: 'table', name: 'Столик травертин', color: '#DFD6C7' },
+            { type: 'tv', name: 'Рифлёная тумба', color: '#8C6A4E' },
+            { type: 'bed', name: 'Кровать с изголовьем', color: '#E5DFD5' },
+            { type: 'mirror', name: 'Арочное зеркало', color: '#C9A86A' },
+            { type: 'lamp', name: 'Торшер с абажуром', color: '#EAD8BE' },
+            { type: 'rug', name: 'Ковёр с окантовкой', color: '#E9E3D8' },
+            { type: 'plant', name: 'Олива / фикус', color: '#5F735E' },
+            { type: 'art', name: 'Картина в раме', color: '#B86B4B' },
+            { type: 'dining', name: 'Обеденная группа', color: '#A88666' }
+        ];
+
+        const COLORS_3D = ['#F2EDE4', '#E5DFD5', '#B86B4B', '#6E7D6B', '#C9B393', '#8C6A4E', '#3E4045', '#D8B4A0', '#8FA3B0', '#FAF8F5'];
+
+        // =====================================================================
+        // 2. STATE & PERSISTENCE
+        // =====================================================================
+
+        function uid() { return 'd_' + Math.random().toString(36).slice(2, 9); }
+        function getApiKey() { return localStorage.getItem('domi_api_key') || ""; }
+
+        function createDefaultRoom(id, name, demoKey, area) {
+            return {
+                id, name, area,
+                budget: 'Комфорт',
+                intensity: 'Частичное обновление',
+                lighting: 'Дневной',
+                styleId: 'japandi',
+                keepItems: ['Пол', 'Окна', 'Планировка'],
+                wishes: '',
+                originalImage: createDemoRoomImage(demoKey),
+                redesignedImage: null,
+                altLightImage: null,
+                grid2x2: [],
+                viewMode: 'slider',
+                showHotspots: true,
+                hotspots: [],
+                history: [],
+                moodboard: null,
+                xray: null,
+                shopping: [],
+                planner3d: {
+                    width: 5.2, depth: 4.4, floor: 'herringbone', wall: '#F3EFE8',
+                    items: demoKey === 'bedroom'
+                        ? [
+                            { id: uid(), type: 'rug', name: 'Ковёр с окантовкой', x: 0, z: 0.2, rot: 0, scale: 1, color: '#E9E3D8' },
+                            { id: uid(), type: 'bed', name: 'Кровать с изголовьем', x: 0, z: -0.9, rot: 0, scale: 1, color: '#E5DFD5' },
+                            { id: uid(), type: 'lamp', name: 'Торшер с абажуром', x: 1.5, z: -1.4, rot: 0, scale: 1, color: '#EAD8BE' },
+                            { id: uid(), type: 'mirror', name: 'Арочное зеркало', x: 1.9, z: 0.4, rot: -90, scale: 1, color: '#C9A86A' },
+                            { id: uid(), type: 'plant', name: 'Олива / фикус', x: -1.8, z: 1.3, rot: 0, scale: 1, color: '#5F735E' }
+                        ]
+                        : [
+                            { id: uid(), type: 'rug', name: 'Ковёр с окантовкой', x: 0, z: 0.2, rot: 0, scale: 1.05, color: '#E9E3D8' },
+                            { id: uid(), type: 'sofa', name: 'Модульный диван', x: 0, z: -1.1, rot: 0, scale: 1, color: '#E8E2D9' },
+                            { id: uid(), type: 'table', name: 'Столик травертин', x: 0, z: 0.2, rot: 0, scale: 1, color: '#DFD6C7' },
+                            { id: uid(), type: 'armchair', name: 'Кресло букле', x: 1.6, z: 0.1, rot: -50, scale: 1, color: '#F2EDE4' },
+                            { id: uid(), type: 'tv', name: 'Рифлёная тумба', x: 0, z: 1.85, rot: 180, scale: 1, color: '#8C6A4E' },
+                            { id: uid(), type: 'lamp', name: 'Торшер с абажуром', x: -1.7, z: -1.3, rot: 0, scale: 1, color: '#EAD8BE' },
+                            { id: uid(), type: 'plant', name: 'Олива / фикус', x: 1.9, z: -1.5, rot: 0, scale: 1.1, color: '#5F735E' },
+                            { id: uid(), type: 'art', name: 'Картина в раме', x: 0, z: -2.14, rot: 0, scale: 1, color: '#B86B4B' }
+                        ]
+                },
+                chat: [{ role: 'model', text: `Добро пожаловать в Domi. Я в контексте вашей комнаты «${name}» — задайте любой вопрос по композиции, свету, материалам или бюджету.` }]
+            };
+        }
+
+        let appState = {
+            theme: 'light',
+            activeTab: 'studio',
+            studioMode: 'redesign',
+            projectSubTab: 'moodboard',
+            shopScope: 'room',
+            activeRoomId: 'room_living',
+            apartmentDNA: {
+                styleMix: 'Джапанди + Тёплый минимализм',
+                palette: ['#F6F3EE', '#E5DDD0', '#C9B393', '#6E7D6B', '#B86B4B']
+            },
+            tryOn: { wallHex: '#F3EFE8', wallName: 'Тёплый алебастр', textileTarget: 'none', textileHex: '#D8C8B4' },
+            rooms: []
+        };
+
+        function getRoom() { return appState.rooms.find(r => r.id === appState.activeRoomId) || appState.rooms[0]; }
+
+        function saveAppState() {
+            try { localStorage.setItem('domi_arch_v2', JSON.stringify(appState)); }
+            catch (e) {
+                try {
+                    const slim = { ...appState, rooms: appState.rooms.map(r => ({ ...r, grid2x2: [], history: r.history.slice(0, 2) })) };
+                    localStorage.setItem('domi_arch_v2', JSON.stringify(slim));
+                } catch (e2) {}
+            }
+        }
+
+        function loadAppState() {
+            try {
+                const raw = localStorage.getItem('domi_arch_v2');
+                if (raw) {
+                    const p = JSON.parse(raw);
+                    if (p?.rooms?.length) { appState = { ...appState, ...p }; return; }
+                }
+            } catch (e) {}
+            appState.rooms = [
+                createDefaultRoom('room_living', 'Гостиная', 'living', 24),
+                createDefaultRoom('room_bedroom', 'Спальня', 'bedroom', 17),
+                createDefaultRoom('room_kitchen', 'Кухня', 'kitchen', 14),
+                createDefaultRoom('room_hallway', 'Прихожая', 'hallway', 9)
+            ];
+            appState.activeRoomId = 'room_living';
+        }
+
+        // =====================================================================
+        // 3. ARCHITECTURAL DEMO ROOMS (CANVAS)
+        // =====================================================================
+
+        function createDemoRoomImage(key) {
+            const c = document.createElement('canvas');
+            c.width = 960; c.height = 720;
+            const ctx = c.getContext('2d');
+
+            // Soft plaster wall gradient
+            const wg = ctx.createLinearGradient(0, 0, 960, 520);
+            if (key === 'bedroom') { wg.addColorStop(0, '#ECE5DC'); wg.addColorStop(1, '#DDD4C8'); }
+            else if (key === 'kitchen') { wg.addColorStop(0, '#F3F1EC'); wg.addColorStop(1, '#E4E0D8'); }
+            else if (key === 'hallway') { wg.addColorStop(0, '#EAE5DD'); wg.addColorStop(1, '#DCD5CA'); }
+            else { wg.addColorStop(0, '#F1EDE6'); wg.addColorStop(1, '#E2DCD2'); }
+            ctx.fillStyle = wg; ctx.fillRect(0, 0, 960, 520);
+
+            // Perspective side walls
+            ctx.fillStyle = 'rgba(27,25,23,0.045)';
+            ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(140,68); ctx.lineTo(140,520); ctx.lineTo(0,630); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(960,0); ctx.lineTo(820,68); ctx.lineTo(820,520); ctx.lineTo(960,630); ctx.closePath(); ctx.fill();
+
+            // Ceiling
+            ctx.fillStyle = '#FAF8F4';
+            ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(960,0); ctx.lineTo(820,68); ctx.lineTo(140,68); ctx.closePath(); ctx.fill();
+
+            // Floor
+            const fg = ctx.createLinearGradient(0, 520, 0, 720);
+            fg.addColorStop(0, key === 'kitchen' ? '#D6D1C8' : '#D3B894');
+            fg.addColorStop(1, key === 'kitchen' ? '#C2BCB2' : '#B6966F');
+            ctx.fillStyle = fg;
+            ctx.beginPath(); ctx.moveTo(140,520); ctx.lineTo(820,520); ctx.lineTo(960,720); ctx.lineTo(0,720); ctx.closePath(); ctx.fill();
+
+            // Floor planks
+            ctx.strokeStyle = 'rgba(27,25,23,0.07)'; ctx.lineWidth = 1.5;
+            for (let i = 1; i < 8; i++) {
+                ctx.beginPath(); ctx.moveTo(140 + (i / 8) * 680, 520); ctx.lineTo((i / 8) * 960, 720); ctx.stroke();
+            }
+
+            // Baseboard
+            ctx.fillStyle = '#F7F4EE'; ctx.fillRect(140, 504, 680, 16);
+
+            // Panoramic left window + soft sunlight beam
+            ctx.fillStyle = '#E9F2F8';
+            ctx.beginPath(); ctx.moveTo(20,105); ctx.lineTo(114,142); ctx.lineTo(114,440); ctx.lineTo(20,492); ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 5; ctx.stroke();
+
+            const sun = ctx.createLinearGradient(114, 440, 420, 680);
+            sun.addColorStop(0, 'rgba(255,250,235,0.28)'); sun.addColorStop(1, 'rgba(255,250,235,0)');
+            ctx.fillStyle = sun;
+            ctx.beginPath(); ctx.moveTo(114,440); ctx.lineTo(440,550); ctx.lineTo(290,700); ctx.lineTo(20,492); ctx.closePath(); ctx.fill();
+
+            // Architectural silhouettes
+            if (key === 'living') {
+                ctx.fillStyle = '#E6DFD4'; ctx.beginPath(); ctx.moveTo(220,555); ctx.lineTo(740,555); ctx.lineTo(800,675); ctx.lineTo(160,675); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#CBC3B8'; ctx.fillRect(260,390,440,130);
+                ctx.fillStyle = '#B8AFA3'; ctx.fillRect(260,455,440,65);
+                ctx.fillStyle = '#DDD4C6'; ctx.fillRect(370,565,220,24);
+                ctx.fillStyle = '#C9BFB0'; ctx.fillRect(420,589,120,38);
+            } else if (key === 'bedroom') {
+                ctx.fillStyle = '#BDB1A3'; ctx.fillRect(280,310,400,180);
+                ctx.fillStyle = '#F6F3EE'; ctx.beginPath(); ctx.moveTo(285,440); ctx.lineTo(675,440); ctx.lineTo(730,625); ctx.lineTo(230,625); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#D5CBC0'; ctx.beginPath(); ctx.moveTo(255,530); ctx.lineTo(705,530); ctx.lineTo(730,625); ctx.lineTo(230,625); ctx.closePath(); ctx.fill();
+            } else if (key === 'kitchen') {
+                ctx.fillStyle = '#D8D2C8'; ctx.fillRect(180,385,600,135);
+                ctx.fillStyle = '#FAF8F5'; ctx.fillRect(175,374,610,14);
+                ctx.fillStyle = '#E6E1D9'; ctx.fillRect(180,165,600,115);
+            } else {
+                ctx.fillStyle = '#D2C8BC'; ctx.fillRect(195,160,185,360);
+                ctx.fillStyle = '#9C7B5C'; ctx.fillRect(430,440,260,80);
+                ctx.fillStyle = '#DCE6EC'; ctx.fillRect(480,175,160,225);
+                ctx.strokeStyle = '#C9A86A'; ctx.lineWidth = 5; ctx.strokeRect(480,175,160,225);
+            }
+            return c.toDataURL('image/jpeg', 0.9);
+        }
+
+        // =====================================================================
+        // 4. GEMINI API LAYER
+        // =====================================================================
+
+        async function callGemini(model, payload, retries = 3) {
+            const apiKey = getApiKey();
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+            for (let i = 0; i < retries; i++) {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) return await res.json();
+                if (i < retries - 1) await new Promise(r => setTimeout(r, 1000 * Math.pow(2, i)));
+                else throw new Error(`API ${res.status}`);
+            }
+        }
+
+        function cleanJSON(t) { return JSON.parse(String(t || '').replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim()); }
+        function b64(d) { return (d || '').split(',')[1] || ''; }
+
+        async function generateImageWithGemini(prompt, base64Images = []) {
+            const parts = [{ text: prompt }];
+            base64Images.forEach(data => { if (data) parts.push({ inlineData: { mimeType: 'image/jpeg', data } }); });
+            const res = await callGemini('gemini-3.1-flash-image', {
+                contents: [{ role: 'user', parts }],
+                generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
+            }, 2);
+            const part = res?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+            return part?.inlineData?.data ? `data:${part.inlineData.mimeType || 'image/png'};base64,${part.inlineData.data}` : null;
+        }
+
+        // =====================================================================
+        // 5. STUDIO ACTIONS
+        // =====================================================================
+
+        function setStudioLoader(show, msg = 'Анализируем пропорции и свет...') {
+            document.getElementById('studio-loader').classList.toggle('hidden', !show);
+            if (msg) document.getElementById('loader-status').textContent = msg;
+        }
+
+        async function runFullRedesign() {
+            const room = getRoom();
+            const style = STYLES.find(s => s.id === room.styleId) || STYLES[0];
+            setStudioLoader(true, 'Анализируем архитектуру и подбираем материалы...');
+
+            const keepText = room.keepItems.length ? `Strictly preserve unchanged: ${room.keepItems.join(', ')}.` : '';
+            const imgPrompt = `Architectural Digest & Corona Render level photorealistic interior redesign of this ${room.name} in ${style.en} style.
+Intensity: ${room.intensity}. Lighting: ${room.lighting}. Budget tier: ${room.budget}.
+${keepText} User wishes: ${room.wishes || 'Tactile natural materials (boucle, linen, travertine, brushed oak), balanced proportions, soft natural shadows, zero plastic CGI look'}.
+Preserve exact camera perspective and room shell.`;
+
+            const metaPrompt = `Ты — ведущий архитектор Domi. Проанализируй фото комнаты "${room.name}" (${room.area} м²), стиль "${style.name}", бюджет "${room.budget}".
+Верни строго JSON на русском:
+- palette: 4 цвета 60/30/10 (hex, name, role, usage)
+- materials: 4 материала (name, desc)
+- lighting: 3 уровня света (level, kelvin, advice)
+- hotspots: 4-5 ключевых предметов на фото (x 15..85, y 20..85, name, dims, material, priceRub)
+- shopping: 6 позиций покупок (name, category, priceRub)`;
+
+            try {
+                const t1 = setTimeout(() => setStudioLoader(true, 'Рендерим естественный свет, фактуры и декор...'), 2400);
+                const [newImg, metaRes] = await Promise.all([
+                    generateImageWithGemini(imgPrompt, [b64(room.originalImage)]).catch(() => null),
+                    callGemini('gemini-3-flash-preview', {
+                        contents: [{ role: 'user', parts: [{ text: metaPrompt }, { inlineData: { mimeType: 'image/jpeg', data: b64(room.originalImage) } }] }],
+                        generationConfig: {
+                            responseMimeType: 'application/json',
+                            responseSchema: {
+                                type: 'OBJECT',
+                                properties: {
+                                    palette: { type: 'ARRAY', items: { type: 'OBJECT', properties: { hex: { type: 'STRING' }, name: { type: 'STRING' }, role: { type: 'STRING' }, usage: { type: 'STRING' } }, required: ['hex','name','role','usage'] } },
+                                    materials: { type: 'ARRAY', items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, desc: { type: 'STRING' } }, required: ['name','desc'] } },
+                                    lighting: { type: 'ARRAY', items: { type: 'OBJECT', properties: { level: { type: 'STRING' }, kelvin: { type: 'STRING' }, advice: { type: 'STRING' } }, required: ['level','kelvin','advice'] } },
+                                    hotspots: { type: 'ARRAY', items: { type: 'OBJECT', properties: { x: { type: 'NUMBER' }, y: { type: 'NUMBER' }, name: { type: 'STRING' }, dims: { type: 'STRING' }, material: { type: 'STRING' }, priceRub: { type: 'NUMBER' } }, required: ['x','y','name','dims','material','priceRub'] } },
+                                    shopping: { type: 'ARRAY', items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, category: { type: 'STRING' }, priceRub: { type: 'NUMBER' } }, required: ['name','category','priceRub'] } }
+                                },
+                                required: ['palette','materials','lighting','hotspots','shopping']
+                            }
+                        }
+                    }, 2).catch(() => null)
+                ]);
+                clearTimeout(t1);
+
+                if (newImg) {
+                    room.redesignedImage = newImg;
+                    room.viewMode = 'slider';
+                    room.history.unshift({ id: uid(), label: style.name, image: newImg, time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) });
+                    if (room.history.length > 6) room.history.pop();
+                } else {
+                    showToast('Рендер временно недоступен — проверьте API-ключ в настройках. Проект и смета готовы.');
+                }
+
+                let meta = null;
+                try { meta = cleanJSON(metaRes?.candidates?.[0]?.content?.parts?.[0]?.text); } catch (e) {}
+                if (!meta) meta = buildFallbackMeta(style);
+
+                room.moodboard = { palette: meta.palette, materials: meta.materials, lighting: meta.lighting };
+                room.hotspots = (meta.hotspots || []).map(h => ({ ...h, id: uid() }));
+                if (meta.shopping?.length) room.shopping = meta.shopping.map(s => ({ id: uid(), name: s.name, category: s.category || 'Декор', priceRub: Number(s.priceRub) || 0, bought: false }));
+                if (meta.palette?.length) appState.apartmentDNA.palette = meta.palette.map(p => p.hex);
+
+                saveAppState();
+                renderStudioStage();
+                renderProjectSection();
+                if (newImg) showToast('Интерьер готов');
+            } finally {
+                setStudioLoader(false);
+            }
+        }
+
+        function buildFallbackMeta(style) {
+            return {
+                palette: [
+                    { hex: style.colors[0], name: 'Основной фон', role: '60%', usage: 'Стены и крупный текстиль' },
+                    { hex: style.colors[1], name: 'Природный тон', role: '30%', usage: 'Мебель, ковёр, шторы' },
+                    { hex: style.colors[2], name: 'Акцент', role: '10%', usage: 'Подушки, керамика, искусство' },
+                    { hex: '#1B1917', name: 'Графика', role: '5%', usage: 'Светильники и фурнитура' }
+                ],
+                materials: [
+                    { name: 'Натуральный дуб', desc: 'Тёплая матовая текстура под маслом.' },
+                    { name: 'Ткань букле и лён', desc: 'Тактильный объём и мягкость линий.' },
+                    { name: 'Травертин', desc: 'Благородный пористый камень в акцентах.' },
+                    { name: 'Матовая латунь', desc: 'Деликатное тёплое свечение в деталях.' }
+                ],
+                lighting: [
+                    { level: 'Основной', kelvin: '3000K', advice: 'Мягкий рассеянный потолочный свет.' },
+                    { level: 'Средний', kelvin: '2700K', advice: 'Торшер с льняным абажуром у дивана.' },
+                    { level: 'Акцентный', kelvin: '2400K', advice: 'Тёплая подсветка ниш и настольная лампа.' }
+                ],
+                hotspots: [
+                    { x: 48, y: 58, name: 'Модульный диван букле', dims: '230×95 см', material: 'Букле молочный', priceRub: 84000 },
+                    { x: 50, y: 78, name: 'Шерстяной ковёр', dims: '200×300 см', material: '100% шерсть', priceRub: 24500 },
+                    { x: 24, y: 45, name: 'Торшер с льняным абажуром', dims: 'В 168 см', material: 'Латунь и лён', priceRub: 14500 },
+                    { x: 76, y: 52, name: 'Олива в кашпо', dims: 'В 145 см', material: 'Керамика', priceRub: 8900 }
+                ],
+                shopping: [
+                    { name: 'Шерстяной ковёр 200×300', category: 'Текстиль', priceRub: 24500 },
+                    { name: 'Торшер латунь и лён', category: 'Свет', priceRub: 14500 },
+                    { name: 'Льняные шторы в пол', category: 'Текстиль', priceRub: 12000 },
+                    { name: 'Столик из травертина', category: 'Мебель', priceRub: 29000 },
+                    { name: 'Олива в керамическом кашпо', category: 'Декор', priceRub: 8900 }
+                ]
+            };
+        }
+
+        async function runDayNightVariant() {
+            const room = getRoom();
+            const baseImg = room.redesignedImage || room.originalImage;
+            const target = room.lighting === 'Тёплый вечер' ? 'soft natural morning daylight' : 'cozy warm architectural evening lighting 2700K with glowing lamps';
+            setStudioLoader(true, 'Рендерим парный сценарий освещения...');
+            try {
+                const img = await generateImageWithGemini(`Keep this exact interior identical. Change ONLY the lighting to: ${target}. Architectural Digest photography.`, [b64(baseImg)]);
+                if (img) { room.altLightImage = img; room.viewMode = 'daynight'; saveAppState(); renderStudioStage(); showToast('Сравнение День / Вечер готово'); }
+                else showToast('Не удалось сгенерировать парный свет');
+            } catch (e) { showToast('Ошибка генерации освещения'); }
+            finally { setStudioLoader(false); }
+        }
+
+        async function runGrid2x2() {
+            const room = getRoom();
+            const pick = [STYLES[0], STYLES[1], STYLES[2], STYLES[3]];
+            setStudioLoader(true, 'Создаём 4 варианта стиля (Сетка 2×2)...');
+            try {
+                const res = await Promise.all(pick.map(async s => {
+                    const img = await generateImageWithGemini(`Architectural Digest photorealistic redesign of this ${room.name} in ${s.en} style. Keep room geometry.`, [b64(room.originalImage)]).catch(() => null);
+                    return { styleId: s.id, styleName: s.name, image: img || room.originalImage };
+                }));
+                room.grid2x2 = res; room.viewMode = 'grid2x2'; saveAppState(); renderStudioStage();
+                showToast('Сетка 2×2 готова — выберите лучший вариант');
+            } finally { setStudioLoader(false); }
+        }
+
+        function selectFromGrid2x2(idx) {
+            const r = getRoom(), it = r.grid2x2[idx];
+            if (!it) return;
+            r.redesignedImage = it.image; r.styleId = it.styleId; r.viewMode = 'slider';
+            saveAppState(); renderStudioControls(); renderStudioStage();
+            showToast(`Выбран стиль: ${it.styleName}`);
+        }
+
+        // --- BRUSH ---
+        let brushStrokes = [], isBrushing = false;
+        function initBrushCanvas() {
+            const bc = document.getElementById('brush-canvas');
+            const sync = () => {
+                const r = bc.getBoundingClientRect();
+                if (r.width > 0 && (bc.width !== Math.round(r.width) || bc.height !== Math.round(r.height))) {
+                    bc.width = Math.round(r.width); bc.height = Math.round(r.height); redrawBrush();
+                }
+            };
+            const pt = e => { const r = bc.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+            bc.addEventListener('pointerdown', e => { sync(); isBrushing = true; bc.setPointerCapture(e.pointerId); brushStrokes.push({ size: Number(document.getElementById('brush-size').value), pts: [pt(e)] }); redrawBrush(); });
+            bc.addEventListener('pointermove', e => { if (isBrushing) { brushStrokes[brushStrokes.length - 1].pts.push(pt(e)); redrawBrush(); } });
+            bc.addEventListener('pointerup', () => { isBrushing = false; });
+        }
+        function redrawBrush() {
+            const bc = document.getElementById('brush-canvas'), ctx = bc.getContext('2d');
+            ctx.clearRect(0, 0, bc.width, bc.height); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+            brushStrokes.forEach(s => {
+                ctx.strokeStyle = 'rgba(184, 107, 75, 0.55)'; ctx.lineWidth = s.size;
+                ctx.beginPath(); s.pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)); ctx.stroke();
+            });
+        }
+        function undoBrush() { brushStrokes.pop(); redrawBrush(); }
+        function clearBrush() { brushStrokes = []; redrawBrush(); }
+        function setBrushPreset(t) { document.getElementById('brush-prompt').value = t; }
+
+        async function runBrushReplace() {
+            const promptText = document.getElementById('brush-prompt').value.trim();
+            if (!promptText) return showToast('Опишите, что поставить на выделенное место');
+            if (!brushStrokes.length) return showToast('Закрасьте область кистью на фото');
+            const room = getRoom(), baseSrc = room.redesignedImage || room.originalImage;
+            setStudioLoader(true, 'Выполняем локальную замену...');
+            const masked = await new Promise(resolve => {
+                const img = new Image();
+                img.onload = () => {
+                    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+                    const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
+                    ctx.drawImage(document.getElementById('brush-canvas'), 0, 0, img.width, img.height);
+                    resolve(c.toDataURL('image/jpeg', 0.85));
+                };
+                img.src = baseSrc;
+            });
+            try {
+                const resImg = await generateImageWithGemini(`Replace ONLY the area marked with the terracotta brush mask in image 2 with: "${promptText}". Keep the rest of image 1 100% identical with matching lighting and perspective.`, [b64(baseSrc), b64(masked)]);
+                if (resImg) { room.redesignedImage = resImg; room.viewMode = 'slider'; clearBrush(); setStudioMode('redesign'); saveAppState(); renderStudioStage(); showToast('Локальная замена выполнена'); }
+                else showToast('Не удалось выполнить замену');
+            } catch (e) { showToast('Ошибка локальной замены'); }
+            finally { setStudioLoader(false); }
+        }
+
+        // --- COLOR TRY-ON ---
+        function selectWallPaint(hex, name) { appState.tryOn.wallHex = hex; appState.tryOn.wallName = name; document.getElementById('tryon-wall-label').textContent = `${name} (${hex})`; renderColorTryOnUI(); }
+        function setTextileTarget(t) { appState.tryOn.textileTarget = t; renderColorTryOnUI(); }
+        function selectTextileColor(hex) { appState.tryOn.textileHex = hex; renderColorTryOnUI(); }
+
+        async function runColorTryOn() {
+            const room = getRoom(), baseSrc = room.redesignedImage || room.originalImage;
+            const { wallHex, wallName, textileTarget, textileHex } = appState.tryOn;
+            setStudioLoader(true, 'Примеряем оттенки...');
+            const texPart = textileTarget !== 'none' ? ` Also change ONLY the ${textileTarget} color to ${textileHex}.` : '';
+            try {
+                const resImg = await generateImageWithGemini(`Repaint ONLY the walls of this room to matte architectural paint ${wallName} (${wallHex}).${texPart} Keep everything else 100% identical.`, [b64(baseSrc)]);
+                if (resImg) { room.redesignedImage = resImg; room.viewMode = 'slider'; saveAppState(); renderStudioStage(); showToast('Оттенки примерены'); }
+                else showToast('Не удалось примерить оттенки');
+            } catch (e) { showToast('Ошибка примерки'); }
+            finally { setStudioLoader(false); }
+        }
+
+        // =====================================================================
+        // 6. UPGRADED 3D PLANNER (THREE.JS + PBR TEXTURES + DESIGNER FURNITURE)
+        // =====================================================================
+
+        let scene3D, cam3D, ren3D, ray3D, roomGrp3D, itemsGrp3D, selRing3D;
+        let walls3D = {}, lights3D = [], hemi3D, dir3D;
+        let is3DInit = false, is3DEvening = false, sel3DId = null, drag3D = null;
+        const floorPlane3D = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+        const camCtrl3D = { target: new THREE.Vector3(0, 0.75, 0), theta: Math.PI / 4, phi: Math.PI / 3.1, radius: 7.5, tTheta: Math.PI / 4, tPhi: Math.PI / 3.1, tRadius: 7.5, rot: false, lx: 0, ly: 0 };
+        const pbrCache = {};
+
+        function getPBRFloor(type) {
+            if (pbrCache['fl_' + type]) return pbrCache['fl_' + type];
+            const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+            const ctx = c.getContext('2d');
+            if (type === 'herringbone') {
+                ctx.fillStyle = '#D5BA96'; ctx.fillRect(0, 0, 512, 512);
+                ctx.strokeStyle = '#B89B74'; ctx.lineWidth = 2;
+                const s = 64;
+                for (let y = -s; y < 512 + s; y += s) for (let x = -s; x < 512 + s; x += s) {
+                    ctx.beginPath(); ctx.moveTo(x, y + s / 2); ctx.lineTo(x + s / 2, y); ctx.lineTo(x + s, y + s / 2); ctx.stroke();
+                }
+            } else if (type === 'microcement') {
+                ctx.fillStyle = '#CFCBC4'; ctx.fillRect(0, 0, 512, 512);
+                for (let i = 0; i < 2400; i++) {
+                    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
+                    ctx.fillRect(Math.random() * 512, Math.random() * 512, 4, 4);
+                }
+            } else if (type === 'terrazzo') {
+                ctx.fillStyle = '#EAE5DC'; ctx.fillRect(0, 0, 512, 512);
+                const chips = ['#B86B4B', '#6E7D6B', '#C9B393', '#8A847C', '#D9CFC4'];
+                for (let i = 0; i < 420; i++) {
+                    ctx.fillStyle = chips[i % chips.length];
+                    ctx.beginPath(); ctx.arc(Math.random() * 512, Math.random() * 512, 2 + Math.random() * 5, 0, Math.PI * 2); ctx.fill();
+                }
+            } else { // oak parquet
+                ctx.fillStyle = '#DFC9A8'; ctx.fillRect(0, 0, 512, 512);
+                ctx.strokeStyle = '#C4AA85'; ctx.lineWidth = 2;
+                for (let y = 0; y < 512; y += 64) {
+                    ctx.fillStyle = (y / 64) % 2 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)';
+                    ctx.fillRect(0, y, 512, 64);
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+                }
+            }
+            const t = new THREE.CanvasTexture(c);
+            t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3.2, 3.2);
+            pbrCache['fl_' + type] = t;
+            return t;
+        }
+
+        function init3DPlanner() {
+            if (is3DInit) { resize3D(); return; }
+            const box = document.getElementById('planner-3d-viewport');
+            scene3D = new THREE.Scene();
+            scene3D.background = new THREE.Color('#EFECE6');
+            cam3D = new THREE.PerspectiveCamera(42, (box.clientWidth || 600) / (box.clientHeight || 400), 0.1, 60);
+
+            ren3D = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+            ren3D.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            ren3D.setSize(box.clientWidth || 600, box.clientHeight || 400);
+            ren3D.shadowMap.enabled = true;
+            ren3D.shadowMap.type = THREE.PCFSoftShadowMap;
+            ren3D.toneMapping = THREE.ACESFilmicToneMapping;
+            ren3D.toneMappingExposure = 1.08;
+            box.appendChild(ren3D.domElement);
+
+            ray3D = new THREE.Raycaster();
+            hemi3D = new THREE.HemisphereLight(0xFFFDF8, 0xD8CFC2, 0.78);
+            scene3D.add(hemi3D);
+            dir3D = new THREE.DirectionalLight(0xFFF5E4, 0.88);
+            dir3D.position.set(5, 9, 5);
+            dir3D.castShadow = true;
+            dir3D.shadow.mapSize.width = 2048; dir3D.shadow.mapSize.height = 2048;
+            dir3D.shadow.bias = -0.0005;
+            scene3D.add(dir3D);
+
+            roomGrp3D = new THREE.Group(); itemsGrp3D = new THREE.Group();
+            scene3D.add(roomGrp3D, itemsGrp3D);
+
+            selRing3D = new THREE.Mesh(
+                new THREE.RingGeometry(0.46, 0.5, 48),
+                new THREE.MeshBasicMaterial({ color: 0xB86B4B, side: THREE.DoubleSide })
+            );
+            selRing3D.rotation.x = -Math.PI / 2; selRing3D.position.y = 0.02; selRing3D.visible = false;
+            scene3D.add(selRing3D);
+
+            bind3DEvents(ren3D.domElement);
+            window.addEventListener('resize', resize3D);
+            is3DInit = true;
+            rebuild3DScene();
+            animate3D();
+        }
+
+        function resize3D() {
+            if (!is3DInit) return;
+            const box = document.getElementById('planner-3d-viewport');
+            if (!box || box.clientWidth === 0) return;
+            cam3D.aspect = box.clientWidth / box.clientHeight;
+            cam3D.updateProjectionMatrix();
+            ren3D.setSize(box.clientWidth, box.clientHeight);
+        }
+
+        function rebuild3DScene() {
+            if (!is3DInit) return;
+            const p = getRoom().planner3d;
+            while (roomGrp3D.children.length) roomGrp3D.remove(roomGrp3D.children[0]);
+            walls3D = {};
+
+            const W = p.width, D = p.depth, H = 2.85, T = 0.12;
+            const floor = new THREE.Mesh(
+                new THREE.BoxGeometry(W + T * 2, 0.12, D + T * 2),
+                new THREE.MeshStandardMaterial({ map: getPBRFloor(p.floor), roughness: p.floor === 'terrazzo' ? 0.35 : 0.72, metalness: 0.04 })
+            );
+            floor.position.y = -0.06; floor.receiveShadow = true;
+            roomGrp3D.add(floor);
+
+            const wMat = new THREE.MeshStandardMaterial({ color: p.wall, roughness: 0.9 });
+            const bbMat = new THREE.MeshStandardMaterial({ color: 0xFAF8F5, roughness: 0.5 });
+
+            const makeWall = (w, h, d, x, y, z, side) => {
+                const g = new THREE.Group();
+                const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wMat);
+                m.receiveShadow = true; m.castShadow = true; g.add(m);
+                const bb = (side === 'back' || side === 'front')
+                    ? new THREE.Mesh(new THREE.BoxGeometry(w, 0.09, 0.025), bbMat)
+                    : new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.09, d), bbMat);
+                bb.position.set(side === 'left' ? w/2+0.01 : side === 'right' ? -w/2-0.01 : 0, -h/2+0.045, side === 'back' ? d/2+0.01 : side === 'front' ? -d/2-0.01 : 0);
+                g.add(bb);
+
+                // Panoramic window + sheer curtains on left wall
+                if (side === 'left') {
+                    const glass = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.05, 1.85, Math.min(2.2, D * 0.55)),
+                        new THREE.MeshStandardMaterial({ color: '#E8F2F8', emissive: is3DEvening ? '#202B40' : '#FFFDF5', emissiveIntensity: is3DEvening ? 0.3 : 0.85 })
+                    );
+                    glass.position.set(w / 2 + 0.01, 0.1, 0);
+                    g.add(glass);
+                    const curMat = new THREE.MeshStandardMaterial({ color: '#F5F2EC', roughness: 0.95, transparent: true, opacity: 0.88 });
+                    [-1, 1].forEach(dir => {
+                        const cur = new THREE.Mesh(new THREE.BoxGeometry(0.08, H - 0.15, 0.36), curMat);
+                        cur.position.set(w / 2 + 0.07, 0, dir * (Math.min(2.2, D * 0.55) / 2 + 0.1));
+                        g.add(cur);
+                    });
+                }
+
+                g.position.set(x, y, z);
+                roomGrp3D.add(g); walls3D[side] = g;
+            };
+            makeWall(W + T * 2, H, T, 0, H / 2, -D / 2 - T / 2, 'back');
+            makeWall(W + T * 2, H, T, 0, H / 2, D / 2 + T / 2, 'front');
+            makeWall(T, H, D, -W / 2 - T / 2, H / 2, 0, 'left');
+            makeWall(T, H, D, W / 2 + T / 2, H / 2, 0, 'right');
+
+            rebuild3DItems();
+        }
+
+        function b3(w, h, d, c, r = 0.82, met = 0.05) {
+            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: met }));
+            m.castShadow = true; m.receiveShadow = true; return m;
+        }
+        function c3(rt, rb, h, c, r = 0.75, met = 0.1) {
+            const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 24), new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: met }));
+            m.castShadow = true; m.receiveShadow = true; return m;
+        }
+
+        function rebuild3DItems() {
+            if (!is3DInit) return;
+            while (itemsGrp3D.children.length) itemsGrp3D.remove(itemsGrp3D.children[0]);
+            lights3D = [];
+
+            getRoom().planner3d.items.forEach(item => {
+                const g = new THREE.Group();
+                const c = item.color || '#E8E2D9';
+                if (item.type === 'sofa') {
+                    const base = b3(2.2, 0.26, 0.92, c, 0.92); base.position.y = 0.2; g.add(base);
+                    const back = b3(2.2, 0.46, 0.18, c, 0.92); back.position.set(0, 0.52, -0.37); g.add(back);
+                    const aL = b3(0.18, 0.34, 0.92, c, 0.92); aL.position.set(-1.01, 0.42, 0); g.add(aL);
+                    const aR = b3(0.18, 0.34, 0.92, c, 0.92); aR.position.set(1.01, 0.42, 0); g.add(aR);
+                    const p1 = b3(0.38, 0.32, 0.12, '#B86B4B', 0.95); p1.position.set(-0.68, 0.52, -0.2); p1.rotation.z = 0.15; g.add(p1);
+                    const p2 = b3(0.38, 0.32, 0.12, '#6E7D6B', 0.95); p2.position.set(0.68, 0.52, -0.2); p2.rotation.z = -0.15; g.add(p2);
+                    const thr = b3(0.55, 0.04, 0.72, '#D8C8B4', 0.95); thr.position.set(0.3, 0.35, 0.12); g.add(thr);
+                } else if (item.type === 'armchair') {
+                    const seat = c3(0.4, 0.38, 0.28, c, 0.95); seat.position.y = 0.24; g.add(seat);
+                    const back = c3(0.42, 0.42, 0.46, c, 0.95); back.position.set(0, 0.48, -0.18); back.scale.set(1, 1, 0.45); g.add(back);
+                } else if (item.type === 'table') {
+                    const top = c3(0.52, 0.52, 0.06, c, 0.65); top.position.y = 0.38; g.add(top);
+                    const ped = c3(0.22, 0.26, 0.35, c, 0.7); ped.position.y = 0.175; g.add(ped);
+                } else if (item.type === 'tv') {
+                    const body = b3(1.8, 0.42, 0.44, c, 0.65); body.position.y = 0.31; g.add(body);
+                    for (let x = -0.82; x <= 0.82; x += 0.12) {
+                        const flute = b3(0.03, 0.36, 0.02, '#6E513A', 0.7); flute.position.set(x, 0.31, 0.225); g.add(flute);
+                    }
+                    const scr = b3(1.3, 0.72, 0.03, '#151618', 0.2, 0.4); scr.position.set(0, 0.94, 0); g.add(scr);
+                } else if (item.type === 'bed') {
+                    const fr = b3(1.85, 0.28, 2.08, c, 0.9); fr.position.y = 0.2; g.add(fr);
+                    const hd = b3(1.92, 1.05, 0.14, c, 0.92); hd.position.set(0, 0.55, -0.98); g.add(hd);
+                    const mat = b3(1.72, 0.22, 1.96, '#FAF8F5', 0.9); mat.position.set(0, 0.42, 0.02); g.add(mat);
+                    const bl = b3(1.76, 0.08, 1.22, '#B86B4B', 0.95); bl.position.set(0, 0.53, 0.36); g.add(bl);
+                } else if (item.type === 'mirror') {
+                    const fr = b3(0.68, 1.72, 0.05, c, 0.3, 0.7); fr.position.y = 0.86; fr.rotation.x = -0.07; g.add(fr);
+                    const gl = b3(0.6, 1.64, 0.055, '#DCE5EC', 0.06, 0.9); gl.position.set(0, 0.86, 0.005); gl.rotation.x = -0.07; g.add(gl);
+                } else if (item.type === 'lamp') {
+                    const base = c3(0.18, 0.2, 0.03, '#C9A86A', 0.3, 0.7); base.position.y = 0.015; g.add(base);
+                    const pole = c3(0.014, 0.014, 1.56, '#C9A86A', 0.3, 0.7); pole.position.y = 0.78; g.add(pole);
+                    const sMat = new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, side: THREE.DoubleSide, emissive: '#FFBE6B', emissiveIntensity: is3DEvening ? 0.95 : 0.12 });
+                    const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.25, 0.34, 24, 1, true), sMat); sh.position.y = 1.58; g.add(sh);
+                    const pl = new THREE.PointLight(0xFFC982, is3DEvening ? 1.8 : 0.15, 6.5); pl.position.y = 1.54; g.add(pl);
+                    lights3D.push({ pl, mat: sMat });
+                } else if (item.type === 'rug') {
+                    const r = b3(2.5, 0.018, 1.8, c, 0.96); r.position.y = 0.009; r.castShadow = false; g.add(r);
+                    const brd = b3(2.56, 0.014, 1.86, '#C9B393', 0.96); brd.position.y = 0.007; brd.castShadow = false; g.add(brd);
+                } else if (item.type === 'plant') {
+                    const pot = c3(0.19, 0.15, 0.36, '#E8E2D9', 0.85); pot.position.y = 0.18; g.add(pot);
+                    const st = c3(0.02, 0.028, 0.7, '#5C4A3B'); st.position.y = 0.65; g.add(st);
+                    for (let i = 0; i < 8; i++) {
+                        const a = (i / 8) * Math.PI * 2;
+                        const lf = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), new THREE.MeshStandardMaterial({ color: i % 2 ? c : '#4C614B', roughness: 0.75 }));
+                        lf.scale.set(1.2, 0.35, 0.8); lf.position.set(Math.cos(a) * 0.2, 0.86 + (i % 3) * 0.14, Math.sin(a) * 0.2);
+                        lf.castShadow = true; g.add(lf);
+                    }
+                } else if (item.type === 'art') {
+                    const fr = b3(0.96, 0.72, 0.04, '#2B2927', 0.5); fr.position.y = 1.6; g.add(fr);
+                    const cv = b3(0.88, 0.64, 0.045, '#FAF8F4', 0.9); cv.position.y = 1.6; g.add(cv);
+                    const sh = c3(0.17, 0.17, 0.05, c); sh.rotation.x = Math.PI / 2; sh.position.set(-0.1, 1.62, 0.005); g.add(sh);
+                } else if (item.type === 'dining') {
+                    const top = b3(1.55, 0.06, 0.92, c, 0.6); top.position.y = 0.74; g.add(top);
+                    [[-0.65,-0.36],[0.65,-0.36],[-0.65,0.36],[0.65,0.36]].forEach(([x,z]) => { const l = c3(0.026,0.02,0.72,'#5C4634'); l.position.set(x,0.36,z); g.add(l); });
+                }
+
+                g.position.set(item.x, 0, item.z);
+                g.rotation.y = (item.rot || 0) * Math.PI / 180;
+                const sc = item.scale || 1; g.scale.set(sc, sc, sc);
+                g.userData = { id: item.id };
+                itemsGrp3D.add(g);
+            });
+            update3DInspector();
+            update3DHarmony();
+        }
+
+        function update3DHarmony() {
+            const items = getRoom().planner3d.items;
+            const hasRug = items.some(i => i.type === 'rug');
+            const hasLamp = items.some(i => i.type === 'lamp');
+            const hasPlant = items.some(i => i.type === 'plant');
+            const hasArt = items.some(i => i.type === 'art' || i.type === 'mirror');
+            let score = 40 + (items.length >= 2 ? 15 : 0) + (hasRug ? 15 : 0) + (hasLamp ? 15 : 0) + (hasPlant ? 10 : 0) + (hasArt ? 5 : 0);
+            score = Math.min(100, score);
+            document.getElementById('harmony-3d-val').textContent = score + '%';
+            document.getElementById('harmony-3d-bar').style.width = score + '%';
+
+            const tipBox = document.getElementById('harmony-3d-tip');
+            if (!hasRug) tipBox.innerHTML = `<span>Добавьте ковёр для целостности</span><button onclick="add3DItem('rug')" class="text-alabaster-accent font-semibold">+ Ковёр</button>`;
+            else if (!hasLamp) tipBox.innerHTML = `<span>Нужен мягкий вечерний свет</span><button onclick="add3DItem('lamp')" class="text-alabaster-accent font-semibold">+ Торшер</button>`;
+            else if (!hasPlant) tipBox.innerHTML = `<span>Оживите угол растением</span><button onclick="add3DItem('plant')" class="text-alabaster-accent font-semibold">+ Олива</button>`;
+            else tipBox.innerHTML = `<span>Отличный архитектурный баланс</span>`;
+        }
+
+        function bind3DEvents(dom) {
+            dom.addEventListener('pointerdown', e => {
+                const r = dom.getBoundingClientRect();
+                const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+                ray3D.setFromCamera(ndc, cam3D);
+                const hits = ray3D.intersectObjects(itemsGrp3D.children, true);
+                if (hits.length) {
+                    let cur = hits[0].object;
+                    while (cur.parent && cur.parent !== itemsGrp3D) cur = cur.parent;
+                    sel3DId = cur.userData.id;
+                    const item = getRoom().planner3d.items.find(i => i.id === sel3DId);
+                    const pt = new THREE.Vector3();
+                    ray3D.ray.intersectPlane(floorPlane3D, pt);
+                    drag3D = { item, mesh: cur, ox: item.x - pt.x, oz: item.z - pt.z };
+                    update3DInspector();
+                } else {
+                    sel3DId = null; update3DInspector();
+                    camCtrl3D.rot = true; camCtrl3D.lx = e.clientX; camCtrl3D.ly = e.clientY;
+                }
+            });
+            window.addEventListener('pointermove', e => {
+                if (drag3D) {
+                    const r = dom.getBoundingClientRect();
+                    const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+                    ray3D.setFromCamera(ndc, cam3D);
+                    const pt = new THREE.Vector3();
+                    if (ray3D.ray.intersectPlane(floorPlane3D, pt)) {
+                        const p = getRoom().planner3d;
+                        const nx = Math.max(-p.width / 2 + 0.3, Math.min(p.width / 2 - 0.3, Math.round((pt.x + drag3D.ox) * 10) / 10));
+                        const nz = Math.max(-p.depth / 2 + 0.3, Math.min(p.depth / 2 - 0.3, Math.round((pt.z + drag3D.oz) * 10) / 10));
+                        drag3D.item.x = nx; drag3D.item.z = nz;
+                        drag3D.mesh.position.set(nx, 0, nz);
+                        selRing3D.position.set(nx, 0.02, nz);
+                    }
+                    return;
+                }
+                if (camCtrl3D.rot) {
+                    camCtrl3D.tTheta -= (e.clientX - camCtrl3D.lx) * 0.007;
+                    camCtrl3D.tPhi = Math.max(0.15, Math.min(Math.PI / 2.08, camCtrl3D.tPhi - (e.clientY - camCtrl3D.ly) * 0.007));
+                    camCtrl3D.lx = e.clientX; camCtrl3D.ly = e.clientY;
+                }
+            });
+            window.addEventListener('pointerup', () => { if (drag3D) { drag3D = null; saveAppState(); } camCtrl3D.rot = false; });
+            dom.addEventListener('wheel', e => { e.preventDefault(); camCtrl3D.tRadius = Math.max(2.5, Math.min(14, camCtrl3D.tRadius + e.deltaY * 0.006)); }, { passive: false });
+        }
+
+        function animate3D() {
+            requestAnimationFrame(animate3D);
+            if (!is3DInit || appState.activeTab !== 'planner3d') return;
+            camCtrl3D.theta += (camCtrl3D.tTheta - camCtrl3D.theta) * 0.1;
+            camCtrl3D.phi += (camCtrl3D.tPhi - camCtrl3D.phi) * 0.1;
+            camCtrl3D.radius += (camCtrl3D.tRadius - camCtrl3D.radius) * 0.1;
+            cam3D.position.set(
+                camCtrl3D.radius * Math.sin(camCtrl3D.phi) * Math.sin(camCtrl3D.theta),
+                0.75 + camCtrl3D.radius * Math.cos(camCtrl3D.phi),
+                camCtrl3D.radius * Math.sin(camCtrl3D.phi) * Math.cos(camCtrl3D.theta)
+            );
+            cam3D.lookAt(camCtrl3D.target);
+            const isTop = camCtrl3D.phi < 0.25;
+            if (walls3D.front) {
+                walls3D.front.visible = isTop || cam3D.position.z < 0.3;
+                walls3D.back.visible = isTop || cam3D.position.z > -0.3;
+                walls3D.right.visible = isTop || cam3D.position.x < 0.3;
+                walls3D.left.visible = isTop || cam3D.position.x > -0.3;
+            }
+            ren3D.render(scene3D, cam3D);
+        }
+
+        function set3DCam(m) {
+            if (m === 'iso') { camCtrl3D.tTheta = Math.PI / 4; camCtrl3D.tPhi = Math.PI / 3.1; camCtrl3D.tRadius = 7.5; }
+            else if (m === 'top') { camCtrl3D.tTheta = 0; camCtrl3D.tPhi = 0.15; camCtrl3D.tRadius = 8.4; }
+            else { camCtrl3D.tTheta = 0.25; camCtrl3D.tPhi = Math.PI / 2.2; camCtrl3D.tRadius = 3.1; }
+        }
+
+        function toggle3DAtmosphere() {
+            is3DEvening = !is3DEvening;
+            scene3D.background = new THREE.Color(is3DEvening ? '#14151B' : '#EFECE6');
+            hemi3D.intensity = is3DEvening ? 0.2 : 0.78;
+            dir3D.intensity = is3DEvening ? 0.15 : 0.88;
+            lights3D.forEach(l => { l.pl.intensity = is3DEvening ? 1.8 : 0.15; l.mat.emissiveIntensity = is3DEvening ? 0.95 : 0.12; });
+            document.getElementById('btn-3d-atmo').textContent = is3DEvening ? 'Тёплый вечер' : 'Дневной свет';
+            rebuild3DScene();
+        }
+
+        function update3DRoom(k, v) { getRoom().planner3d[k] = v; render3DControls(); rebuild3DScene(); saveAppState(); }
+        function add3DItem(type) {
+            const tpl = CATALOG_3D.find(c => c.type === type);
+            const item = { id: uid(), type: tpl.type, name: tpl.name, x: 0, z: 0, rot: 0, scale: 1, color: tpl.color };
+            getRoom().planner3d.items.push(item); sel3DId = item.id; rebuild3DItems(); saveAppState();
+        }
+        function update3DInspector() {
+            const item = getRoom().planner3d.items.find(i => i.id === sel3DId);
+            const bar = document.getElementById('inspector-3d');
+            if (!item) { bar.classList.add('hidden'); if (selRing3D) selRing3D.visible = false; return; }
+            bar.classList.remove('hidden');
+            if (selRing3D) { selRing3D.visible = true; selRing3D.position.set(item.x, 0.02, item.z); }
+            document.getElementById('insp3d-name').textContent = item.name;
+            document.getElementById('insp3d-scale').value = item.scale || 1;
+            document.getElementById('insp3d-colors').innerHTML = COLORS_3D.map(c => `<button onclick="recolor3DItem('${c}')" class="w-4 h-4 rounded-full border ${item.color === c ? 'border-alabaster-accent scale-125' : 'border-black/15'}" style="background:${c}"></button>`).join('');
+        }
+        function rotate3DItem(deg) { const i = getRoom().planner3d.items.find(x => x.id === sel3DId); if (i) { i.rot = (i.rot + deg) % 360; rebuild3DItems(); saveAppState(); } }
+        function scale3DItem(v) { const i = getRoom().planner3d.items.find(x => x.id === sel3DId); if (i) { i.scale = v; rebuild3DItems(); saveAppState(); } }
+        function recolor3DItem(hex) { const i = getRoom().planner3d.items.find(x => x.id === sel3DId); if (i) { i.color = hex; rebuild3DItems(); saveAppState(); } }
+        function duplicate3DItem() {
+            const r = getRoom(), i = r.planner3d.items.find(x => x.id === sel3DId);
+            if (!i) return;
+            const cp = { ...i, id: uid(), x: Math.min(r.planner3d.width / 2 - 0.3, i.x + 0.4), z: Math.min(r.planner3d.depth / 2 - 0.3, i.z + 0.4) };
+            r.planner3d.items.push(cp); sel3DId = cp.id; rebuild3DItems(); saveAppState();
+        }
+        function delete3DItem() { const r = getRoom(); r.planner3d.items = r.planner3d.items.filter(x => x.id !== sel3DId); sel3DId = null; rebuild3DItems(); saveAppState(); }
+
+        function revive3DToPhoto() {
+            if (!is3DInit) return;
+            selRing3D.visible = false; ren3D.render(scene3D, cam3D);
+            const snap = ren3D.domElement.toDataURL('image/jpeg', 0.92);
+            const r = getRoom(); r.originalImage = snap; r.redesignedImage = null;
+            saveAppState(); switchMainTab('studio'); setStudioMode('redesign'); renderStudioStage();
+            showToast('3D-ракурс перенесён в Студию');
+            runFullRedesign();
+        }
+
+        // =====================================================================
+        // 7. X-RAY, CHAT, TASTE TEST, EXPORTS
+        // =====================================================================
+
+        async function runRoomXRay() {
+            const room = getRoom();
+            document.getElementById('xray-loader').classList.remove('hidden');
+            document.getElementById('xray-results').classList.add('hidden');
+            const prompt = `Ты — архитектор Domi. Проведи «Рентген комнаты» по фото "${room.name}" без ремонта.
+Верни строго JSON на русском:
+- score: число 0-100
+- summary: 2 предложения
+- issues: 4 проблемы (title, desc, severity: "Высокий" | "Средний" | "Низкий")
+- quickWins: 4 быстрых улучшения (text, impact: "+15% уюта", itemSuggestion, priceRub)`;
+
+            try {
+                const res = await callGemini('gemini-3-flash-preview', {
+                    contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType: 'image/jpeg', data: b64(room.originalImage) } }] }],
+                    generationConfig: {
+                        responseMimeType: 'application/json',
+                        responseSchema: {
+                            type: 'OBJECT',
+                            properties: {
+                                score: { type: 'NUMBER' }, summary: { type: 'STRING' },
+                                issues: { type: 'ARRAY', items: { type: 'OBJECT', properties: { title: { type: 'STRING' }, desc: { type: 'STRING' }, severity: { type: 'STRING' } }, required: ['title','desc','severity'] } },
+                                quickWins: { type: 'ARRAY', items: { type: 'OBJECT', properties: { text: { type: 'STRING' }, impact: { type: 'STRING' }, itemSuggestion: { type: 'STRING' }, priceRub: { type: 'NUMBER' } }, required: ['text','impact','itemSuggestion','priceRub'] } }
+                            },
+                            required: ['score','summary','issues','quickWins']
+                        }
+                    }
+                }, 2);
+                const d = cleanJSON(res?.candidates?.[0]?.content?.parts?.[0]?.text);
+                room.xray = { score: Math.min(100, Math.max(0, Math.round(d.score || 68))), summary: d.summary, issues: d.issues || [], quickWins: (d.quickWins || []).map(w => ({ ...w, id: uid(), done: false })) };
+            } catch (e) {
+                room.xray = {
+                    score: 66, summary: 'Хорошая архитектурная основа, но не хватает многоуровневого тёплого света и тактильного текстиля.',
+                    issues: [
+                        { title: 'Отсутствие среднего света', desc: 'Комнате не хватает торшера или настольной лампы 2700K.', severity: 'Высокий' },
+                        { title: 'Незавершённые вертикали', desc: 'Пустые стены требуют крупного постера или арочного зеркала.', severity: 'Средний' }
+                    ],
+                    quickWins: [
+                        { id: uid(), text: 'Поставить торшер с льняным абажуром у зоны отдыха', impact: '+18% уюта', itemSuggestion: 'Торшер латунь и лён', priceRub: 12500, done: false },
+                        { id: uid(), text: 'Добавить крупный шерстяной ковёр для объединения мебели', impact: '+15% уюта', itemSuggestion: 'Шерстяной ковёр', priceRub: 22000, done: false }
+                    ]
+                };
+            } finally {
+                document.getElementById('xray-loader').classList.add('hidden');
+                saveAppState(); renderXRaySection();
+            }
+        }
+
+        function sendQuickChat(txt) { document.getElementById('chat-input').value = txt; handleChatSend(new Event('submit')); }
+        async function handleChatSend(e) {
+            e.preventDefault();
+            const inp = document.getElementById('chat-input'), text = inp.value.trim();
+            if (!text) return;
+            inp.value = '';
+            const room = getRoom(); room.chat.push({ role: 'user', text }); renderChatSection();
+            const style = STYLES.find(s => s.id === room.styleId) || STYLES[0];
+            try {
+                const res = await callGemini('gemini-3-flash-preview', {
+                    contents: [{ role: 'user', parts: [{ text: `Комната: ${room.name} (${room.area} м²), стиль: ${style.name}, бюджет: ${room.budget}. Вопрос: ${text}. Ответь лаконично и эстетично на русском.` }, { inlineData: { mimeType: 'image/jpeg', data: b64(room.redesignedImage || room.originalImage) } }] }],
+                    systemInstruction: { parts: [{ text: 'Ты — архитектор-дизайнер студии Domi. Отвечай со вкусом, кратко и предметно.' }] }
+                }, 2);
+                room.chat.push({ role: 'model', text: res?.candidates?.[0]?.content?.parts?.[0]?.text || 'Рекомендую опереться на палитру 60/30/10, тёплый свет 2700K и натуральный текстиль.' });
+            } catch (err) {
+                room.chat.push({ role: 'model', text: 'Для вашей комнаты отлично сработают льняные шторы в пол, тёплый рассеянный свет 2700K и тактильный акцент из дерева или травертина.' });
+            }
+            saveAppState(); renderChatSection();
+        }
+
+        // Taste Test
+        let tasteIdx = 0, tasteLikes = [], computedStyle = 'japandi';
+        function openTasteModal() { tasteIdx = 0; tasteLikes = []; document.getElementById('modal-taste').classList.remove('hidden'); document.getElementById('taste-actions').classList.remove('hidden'); document.getElementById('taste-result').classList.add('hidden'); renderTasteCard(); }
+        function closeTasteModal() { document.getElementById('modal-taste').classList.add('hidden'); }
+        function renderTasteCard() {
+            const st = document.getElementById('taste-card-stage');
+            if (tasteIdx >= TASTE_CARDS.length) { showTasteResult(); return; }
+            const c = TASTE_CARDS[tasteIdx];
+            document.getElementById('taste-step-label').textContent = `Карточка ${tasteIdx + 1} из ${TASTE_CARDS.length}`;
+            st.innerHTML = `<div id="swipe-card" class="w-full h-full rounded-2xl p-6 flex flex-col justify-between text-white cursor-grab transition-transform duration-200" style="background: linear-gradient(145deg, ${c.colors[1]}, ${c.colors[2]});">
+                <div class="flex gap-1.5">${c.colors.map(col => `<span class="w-5 h-5 rounded-full border border-white/60" style="background:${col}"></span>`).join('')}</div>
+                <div class="space-y-2"><h4 class="font-editorial text-3xl font-semibold">${c.title}</h4><div class="flex flex-wrap gap-1.5">${c.tags.map(t => `<span class="px-2.5 py-1 rounded-full bg-black/20 backdrop-blur-sm text-[11px]">${t}</span>`).join('')}</div></div>
+            </div>`;
+            const card = document.getElementById('swipe-card'); let sx = 0, dr = false;
+            card.addEventListener('pointerdown', e => { sx = e.clientX; dr = true; card.setPointerCapture(e.pointerId); });
+            card.addEventListener('pointermove', e => { if (dr) { const dx = e.clientX - sx; card.style.transform = `translateX(${dx}px) rotate(${dx * 0.04}deg)`; } });
+            card.addEventListener('pointerup', e => { if (!dr) return; dr = false; const dx = e.clientX - sx; if (dx > 70) voteTaste(true); else if (dx < -70) voteTaste(false); else card.style.transform = ''; });
+        }
+        function voteTaste(liked) { if (liked) tasteLikes.push(TASTE_CARDS[tasteIdx].styleId); tasteIdx++; renderTasteCard(); }
+        function showTasteResult() {
+            document.getElementById('taste-actions').classList.add('hidden'); document.getElementById('taste-result').classList.remove('hidden');
+            const s1 = STYLES.find(s => s.id === (tasteLikes[0] || 'japandi')) || STYLES[0];
+            const s2 = STYLES.find(s => s.id === (tasteLikes[1] || 'minimal')) || STYLES[1];
+            computedStyle = s1.id;
+            document.getElementById('taste-mix-title').textContent = s1.id === s2.id ? `100% ${s1.name}` : `70% ${s1.name} + 30% ${s2.name}`;
+            document.getElementById('taste-mix-swatches').innerHTML = [...s1.colors, ...s2.colors.slice(1)].map(col => `<span class="w-7 h-7 rounded-full border border-black/10" style="background:${col}"></span>`).join('');
+            document.getElementById('taste-card-stage').innerHTML = `<div class="w-full h-full rounded-2xl bg-alabaster-surface dark:bg-obsidian-surface flex items-center justify-center p-6 text-center"><p class="font-editorial italic text-xl text-alabaster-muted">Персональная палитра и стилевой вектор готовы</p></div>`;
+        }
+        function applyTasteResult() {
+            const s = STYLES.find(x => x.id === computedStyle) || STYLES[0];
+            getRoom().styleId = s.id; appState.apartmentDNA.styleMix = document.getElementById('taste-mix-title').textContent; appState.apartmentDNA.palette = [...s.colors, '#B86B4B'];
+            saveAppState(); renderStudioControls(); renderProjectSection(); closeTasteModal(); showToast(`Стиль обновлён: ${s.name}`);
+        }
+
+        // Exports
+        function toggleExportMenu(f) { const m = document.getElementById('export-menu'); m.classList.toggle('hidden', typeof f === 'boolean' ? !f : undefined); }
+        function openStoryModal() { document.getElementById('modal-story').classList.remove('hidden'); renderStoryCanvas(); }
+        function closeStoryModal() { document.getElementById('modal-story').classList.add('hidden'); }
+
+        // Draw DOMI Isometric Vector Mark on any 2D Canvas
+        function drawDomiLogoOnCanvas(ctx, x, y, size, dark = false) {
+            const ink = dark ? '#F4F1EA' : '#1C1C1C';
+            const bg = dark ? '#1C1C1C' : '#F4F1EA';
+            const terra = '#C36B4C';
+            const trav = '#D9B589';
+            const s = size / 100;
+
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(s, s);
+
+            // Left Isometric Volume
+            ctx.fillStyle = ink;
+            ctx.beginPath(); ctx.moveTo(50, 8); ctx.lineTo(50, 92); ctx.lineTo(20, 75); ctx.lineTo(20, 25); ctx.closePath(); ctx.fill();
+
+            // Cut-out Arch Opening
+            ctx.fillStyle = bg;
+            ctx.beginPath(); ctx.moveTo(28, 79.5); ctx.lineTo(28, 52); ctx.bezierCurveTo(28, 40, 42, 40, 42, 52); ctx.lineTo(42, 87.5); ctx.closePath(); ctx.fill();
+
+            // Inner Terracotta Arch Depth
+            ctx.fillStyle = terra;
+            ctx.beginPath(); ctx.moveTo(28, 79.5); ctx.lineTo(28, 52); ctx.bezierCurveTo(28, 42.5, 36.5, 41, 40, 46.5); ctx.lineTo(34, 49.5); ctx.lineTo(34, 83); ctx.closePath(); ctx.fill();
+
+            // Travertine Structural Ribs
+            ctx.strokeStyle = trav; ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+            ctx.beginPath(); ctx.moveTo(50, 8); ctx.lineTo(50, 50); ctx.lineTo(82, 32); ctx.moveTo(50, 50); ctx.lineTo(82, 68); ctx.moveTo(50, 50); ctx.lineTo(20, 68); ctx.stroke();
+
+            // Right Curved 3D Planes of 'D'
+            ctx.fillStyle = ink;
+            ctx.beginPath(); ctx.moveTo(53, 11); ctx.bezierCurveTo(68, 15, 78, 24, 83, 34); ctx.lineTo(74, 39); ctx.bezierCurveTo(70, 30, 62, 23, 53, 20); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(84, 37); ctx.bezierCurveTo(87, 46, 87, 56, 83, 66); ctx.lineTo(74, 61); ctx.bezierCurveTo(77, 54, 77, 47, 75, 41); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = terra;
+            ctx.beginPath(); ctx.moveTo(81, 69); ctx.bezierCurveTo(75, 79, 65, 86, 53, 90); ctx.lineTo(53, 80); ctx.bezierCurveTo(62, 77, 69, 72, 73, 64); ctx.closePath(); ctx.fill();
+
+            ctx.restore();
+        }
+
+        // Generate 512x512 Squircle PWA Icon & Manifest dynamically
+        function initPWABrandAssets() {
+            try {
+                const c = document.createElement('canvas');
+                c.width = 512; c.height = 512;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#F4F1EA';
+                ctx.beginPath();
+                if (ctx.roundRect) ctx.roundRect(0, 0, 512, 512, 112);
+                else ctx.rect(0, 0, 512, 512);
+                ctx.fill();
+                drawDomiLogoOnCanvas(ctx, 86, 76, 340, false);
+
+                const iconUrl = c.toDataURL('image/png');
+                const appleLink = document.getElementById('pwa-apple-icon');
+                if (appleLink) appleLink.href = iconUrl;
+
+                const manifest = {
+                    name: 'DOMI — AI Architecture & 3D Interior Studio',
+                    short_name: 'DOMI',
+                    display: 'standalone',
+                    background_color: '#F4F1EA',
+                    theme_color: '#F4F1EA',
+                    icons: [{ src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
+                };
+                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                const manLink = document.getElementById('pwa-manifest');
+                if (manLink) manLink.href = URL.createObjectURL(blob);
+            } catch (e) {}
+        }
+
+        function dismissSplash() {
+            const sp = document.getElementById('domi-splash');
+            if (sp) sp.classList.add('splash-hidden');
+        }
+
+        function renderStoryCanvas() {
+            const r = getRoom(), st = STYLES.find(s => s.id === r.styleId) || STYLES[0];
+            const c = document.getElementById('story-canvas'), ctx = c.getContext('2d');
+            ctx.fillStyle = '#F4F1EA'; ctx.fillRect(0, 0, 1080, 1920);
+            drawDomiLogoOnCanvas(ctx, 72, 68, 92, false);
+            ctx.fillStyle = '#1C1C1C'; ctx.font = '600 62px "Cormorant Garamond", serif'; ctx.fillText('DOMI', 184, 128);
+            ctx.fillStyle = '#C36B4C'; ctx.font = '500 28px Manrope, sans-serif'; ctx.fillText(`${r.name.toUpperCase()}  •  ${st.name.toUpperCase()}`, 184, 174);
+            const drawImg = (src, y, h, lbl) => new Promise(res => {
+                const img = new Image(); img.onload = () => {
+                    ctx.save(); ctx.beginPath(); ctx.roundRect(72, y, 936, h, 32); ctx.clip(); ctx.drawImage(img, 72, y, 936, h); ctx.restore();
+                    ctx.fillStyle = 'rgba(28,28,28,0.6)'; ctx.beginPath(); ctx.roundRect(102, y + 28, 165, 52, 26); ctx.fill();
+                    ctx.fillStyle = '#F4F1EA'; ctx.font = '600 24px Manrope, sans-serif'; ctx.fillText(lbl, 138, y + 63); res();
+                }; img.onerror = res; img.src = src;
+            });
+            Promise.all([drawImg(r.originalImage, 235, 540, 'ДО'), drawImg(r.redesignedImage || r.originalImage, 810, 620, 'ПОСЛЕ')]).then(() => {
+                const pal = r.moodboard?.palette?.map(p => p.hex) || st.colors;
+                ctx.fillStyle = '#1C1C1C'; ctx.font = '600 36px "Cormorant Garamond", serif'; ctx.fillText('Палитра проекта', 72, 1515);
+                pal.slice(0, 4).forEach((hex, i) => {
+                    ctx.fillStyle = hex; ctx.beginPath(); ctx.roundRect(72 + i * 240, 1550, 210, 120, 22); ctx.fill();
+                    ctx.fillStyle = '#6E6860'; ctx.font = '600 22px monospace'; ctx.fillText(hex, 72 + i * 240, 1705);
+                });
+                ctx.fillStyle = '#6E6860'; ctx.font = '500 24px Manrope, sans-serif'; ctx.fillText('DOMI  •  SPACE · HARMONY · AI DESIGN', 72, 1840);
+            });
+        }
+        function downloadStoryPNG() { const a = document.createElement('a'); a.download = `domi-story-${Date.now()}.png`; a.href = document.getElementById('story-canvas').toDataURL('image/png'); a.click(); showToast('Карточка 9:16 сохранена'); }
+
+        function exportPDFProject() {
+            const r = getRoom(), st = STYLES.find(s => s.id === r.styleId) || STYLES[0];
+            const total = r.shopping.reduce((s, i) => s + (Number(i.priceRub) || 0), 0);
+            const win = window.open('', '_blank');
+            if (!win) return showToast('Разрешите всплывающие окна для печати PDF');
+            const logoSvg = `<svg width="46" height="46" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M50 8 L50 92 L20 75 L20 25 Z" fill="#1C1C1C"/><path d="M28 79.5 L28 52 C28 40 42 40 42 52 L42 87.5 Z" fill="#F4F1EA"/><path d="M28 79.5 L28 52 C28 42.5 36.5 41 40 46.5 L34 49.5 L34 83 Z" fill="#C36B4C"/><path d="M50 8 L50 50 L82 32 M50 50 L82 68 M50 50 L20 68" stroke="#D9B589" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M53 11 C68 15 78 24 83 34 L74 39 C70 30 62 23 53 20 Z" fill="#1C1C1C"/><path d="M84 37 C87 46 87 56 83 66 L74 61 C77 54 77 47 75 41 Z" fill="#1C1C1C"/><path d="M81 69 C75 79 65 86 53 90 L53 80 C62 77 69 72 73 64 Z" fill="#C36B4C"/></svg>`;
+            win.document.write(`<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>DOMI — ${r.name}</title>
+            <style>body{font-family:Manrope,sans-serif;color:#1C1C1C;background:#F4F1EA;padding:40px;max-width:900px;margin:0 auto;}
+            .brand-head{display:flex;align-items:center;gap:14px;border-bottom:1px solid #D9B589;padding-bottom:18px;margin-bottom:20px;}
+            h1{font-family:Georgia,serif;font-size:32px;margin:0;letter-spacing:0.06em;}
+            .sub{font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:#6E6860;margin-top:3px;}
+            .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:24px 0;}img{width:100%;border-radius:16px;}
+            .sw{display:inline-block;padding:10px 16px;border-radius:12px;margin-right:10px;border:1px solid #ddd;font-size:12px;font-weight:600;}
+            table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13px;}th,td{border-bottom:1px solid #E6E0D6;padding:10px 6px;text-align:left;}</style></head><body>
+            <div class="brand-head">${logoSvg}<div><h1>DOMI — ${escapeHtml(r.name)}</h1><div class="sub">AI Architecture &amp; 3D Interior Studio • ${st.name} • ${r.area} м² • ${r.budget}</div></div></div>
+            <div class="grid"><div><b>До</b><img src="${r.originalImage}"></div><div><b>После</b><img src="${r.redesignedImage || r.originalImage}"></div></div>
+            <h3>Палитра 60 / 30 / 10</h3><div>${(r.moodboard?.palette || st.colors.map(h => ({ hex: h, name: h }))).map(p => `<span class="sw" style="background:${p.hex}">${p.name} ${p.hex}</span>`).join('')}</div>
+            <h3>Смета (Итого: ${total.toLocaleString('ru-RU')} ₽)</h3><table><tr><th>Позиция</th><th>Категория</th><th>Цена</th></tr>
+            ${r.shopping.map(s => `<tr><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.category)}</td><td>${Number(s.priceRub).toLocaleString('ru-RU')} ₽</td></tr>`).join('') || '<tr><td colspan="3">Смета пуста</td></tr>'}</table></body></html>`);
+            win.document.close(); setTimeout(() => win.print(), 400);
+        }
+
+        // Settings Modal
+        function openSettingsModal() { document.getElementById('in-api-key').value = getApiKey(); document.getElementById('modal-settings').classList.remove('hidden'); }
+        function closeSettingsModal() { document.getElementById('modal-settings').classList.add('hidden'); }
+        function saveApiKey() { localStorage.setItem('domi_api_key', document.getElementById('in-api-key').value.trim()); closeSettingsModal(); showToast('API-ключ сохранён'); }
+        function clearApiKey() { localStorage.removeItem('domi_api_key'); document.getElementById('in-api-key').value = ''; showToast('API-ключ удалён'); }
+
+        // =====================================================================
+        // 8. UI RENDERERS & NAVIGATION
+        // =====================================================================
+
+        function switchMainTab(tab) {
+            appState.activeTab = tab;
+            ['studio', 'planner3d', 'xray', 'project', 'chat'].forEach(t => {
+                document.getElementById('sec-' + t).classList.toggle('hidden', t !== tab);
+                const dt = document.getElementById('dtab-' + t);
+                if (dt) dt.className = `dtab px-4 py-2 rounded-full text-xs font-semibold transition flex items-center gap-2 ${t === tab ? 'bg-alabaster-ink text-alabaster-card dark:bg-obsidian-ink dark:text-obsidian-bg' : 'text-alabaster-muted dark:text-obsidian-muted hover:text-alabaster-ink'}`;
+                const mt = document.getElementById('mtab-' + t);
+                if (mt) mt.className = `mtab flex flex-col items-center gap-1 py-1 text-[10px] font-semibold ${t === tab ? 'text-alabaster-accent dark:text-obsidian-accent' : 'text-alabaster-muted dark:text-obsidian-muted'}`;
+            });
+            if (tab === 'planner3d') setTimeout(() => { init3DPlanner(); render3DControls(); rebuild3DScene(); resize3D(); }, 40);
+            else if (tab === 'xray') renderXRaySection();
+            else if (tab === 'project') renderProjectSection();
+            else if (tab === 'chat') renderChatSection();
+        }
+
+        function setStudioMode(mode) {
+            appState.studioMode = mode;
+            ['redesign', 'brush', 'color'].forEach(m => {
+                document.getElementById('mode-panel-' + m).classList.toggle('hidden', m !== mode);
+                document.getElementById('smode-' + m).className = `py-2 rounded-xl text-[11px] font-semibold transition ${m === mode ? 'bg-alabaster-card dark:bg-obsidian-surface text-alabaster-accent dark:text-obsidian-accent shadow-xs' : 'text-alabaster-muted dark:text-obsidian-muted'}`;
+            });
+            const bc = document.getElementById('brush-canvas');
+            bc.classList.toggle('hidden', mode !== 'brush');
+            if (mode === 'brush') { setViewMode('slider'); const r = bc.getBoundingClientRect(); if (r.width > 0) { bc.width = Math.round(r.width); bc.height = Math.round(r.height); } }
+            if (mode === 'color') renderColorTryOnUI();
+        }
+
+        function setViewMode(m) { getRoom().viewMode = m; renderStudioStage(); }
+        function toggleHotspots() { const r = getRoom(); r.showHotspots = !r.showHotspots; closeHotspotPopover(); renderStudioStage(); }
+        function openFullscreenPreview() { const r = getRoom(); document.getElementById('fullscreen-img').src = r.redesignedImage || r.originalImage; document.getElementById('modal-fullscreen').classList.remove('hidden'); }
+
+        function renderRoomSwitcher() {
+            document.getElementById('room-switcher').innerHTML = appState.rooms.map(r => `
+                <button onclick="selectRoom('${r.id}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${r.id === appState.activeRoomId ? 'bg-alabaster-ink text-alabaster-card dark:bg-obsidian-ink dark:text-obsidian-bg' : 'bg-alabaster-surface/70 dark:bg-obsidian-surface text-alabaster-muted hover:text-alabaster-ink'}">${escapeHtml(r.name)}</button>
+            `).join('') + `<button onclick="openAddRoomModal()" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border border-dashed border-alabaster-muted/40 text-alabaster-muted hover:border-alabaster-accent hover:text-alabaster-accent transition">+ Комната</button>`;
+        }
+        function selectRoom(id) { appState.activeRoomId = id; sel3DId = null; renderAll(); if (appState.activeTab === 'planner3d' && is3DInit) rebuild3DScene(); }
+        function openAddRoomModal() { document.getElementById('modal-add-room').classList.remove('hidden'); }
+        function closeAddRoomModal() { document.getElementById('modal-add-room').classList.add('hidden'); }
+        function confirmAddRoom() {
+            const name = document.getElementById('new-room-name').value.trim(), area = Number(document.getElementById('new-room-area').value) || 14;
+            if (!name) return showToast('Введите название комнаты');
+            const nr = createDefaultRoom(uid(), name, 'living', area);
+            appState.rooms.push(nr); appState.activeRoomId = nr.id; document.getElementById('new-room-name').value = '';
+            closeAddRoomModal(); saveAppState(); renderAll(); showToast(`Комната «${name}» добавлена`);
+        }
+
+        function renderStudioControls() {
+            const r = getRoom(), st = STYLES.find(s => s.id === r.styleId) || STYLES[0];
+            document.getElementById('studio-room-badge').textContent = r.name;
+            document.getElementById('in-area').value = r.area; document.getElementById('in-budget').value = r.budget;
+            document.getElementById('in-intensity').value = r.intensity; document.getElementById('in-lighting').value = r.lighting;
+            document.getElementById('in-wishes').value = r.wishes || '';
+            document.getElementById('active-style-name').textContent = st.name;
+
+            document.getElementById('styles-grid').innerHTML = STYLES.map(s => `
+                <button onclick="updateRoomProp('styleId','${s.id}')" class="text-left p-2.5 rounded-2xl hairline transition space-y-1 ${r.styleId === s.id ? 'border-alabaster-accent bg-alabaster-accent/5 ring-1 ring-alabaster-accent' : 'bg-alabaster-bg/60 dark:bg-obsidian-surface/60 hover:border-alabaster-accent/60'}">
+                    <div class="text-xs font-semibold leading-tight">${s.name}</div>
+                    <div class="text-[10px] text-alabaster-muted dark:text-obsidian-muted truncate">${s.desc}</div>
+                    <div class="flex gap-1 pt-0.5">${s.colors.map(c => `<span class="w-3.5 h-3.5 rounded-full border border-black/10" style="background:${c}"></span>`).join('')}</div>
+                </button>`).join('');
+
+            document.getElementById('keep-chips').innerHTML = KEEP_OPTIONS.map(k => {
+                const on = r.keepItems.includes(k);
+                return `<button onclick="toggleKeepItem('${k}')" class="px-2.5 py-1 rounded-full text-[11px] font-medium hairline transition ${on ? 'bg-alabaster-sageBg text-alabaster-sage border-alabaster-sage/40 dark:bg-alabaster-sage/20' : 'text-alabaster-muted'}">${k}</button>`;
+            }).join('');
+        }
+
+        function renderColorTryOnUI() {
+            document.getElementById('wall-paints-grid').innerHTML = WALL_PAINTS.map(p => `<button onclick="selectWallPaint('${p.hex}','${p.name}')" title="${p.name}" class="h-8 rounded-xl border-2 transition ${appState.tryOn.wallHex === p.hex ? 'border-alabaster-accent scale-110' : 'border-black/10'}" style="background:${p.hex}"></button>`).join('');
+            document.querySelectorAll('#textile-target-btns .t-btn').forEach(b => {
+                const on = b.dataset.t === appState.tryOn.textileTarget;
+                b.className = `t-btn py-1.5 rounded-xl text-[11px] font-semibold hairline transition ${on ? 'bg-alabaster-accent text-white border-alabaster-accent' : 'bg-alabaster-bg dark:bg-obsidian-surface text-alabaster-muted'}`;
+            });
+            document.getElementById('textile-colors-grid').innerHTML = TEXTILE_COLORS.map(c => `<button onclick="selectTextileColor('${c}')" class="w-7 h-7 rounded-full border-2 transition ${appState.tryOn.textileHex === c ? 'border-alabaster-accent scale-110' : 'border-black/10'}" style="background:${c}"></button>`).join('');
+        }
+
+        function renderStudioStage() {
+            const r = getRoom(), single = document.getElementById('stage-img-single'), ba = document.getElementById('stage-ba'), g2 = document.getElementById('stage-grid2x2'), hs = document.getElementById('hotspots-layer');
+            ['slider', 'daynight', 'grid2x2'].forEach(m => {
+                document.getElementById('vmode-' + m).className = `px-3 py-1 rounded-full text-[11px] font-semibold transition ${r.viewMode === m ? 'bg-alabaster-card dark:bg-obsidian-surface text-alabaster-accent dark:text-obsidian-accent shadow-xs' : 'text-alabaster-muted'}`;
+            });
+            single.classList.add('hidden'); ba.classList.add('hidden'); g2.classList.add('hidden'); hs.classList.add('hidden');
+
+            if (r.viewMode === 'grid2x2' && r.grid2x2.length) {
+                g2.classList.remove('hidden');
+                g2.innerHTML = r.grid2x2.map((it, idx) => `<div onclick="selectFromGrid2x2(${idx})" class="relative rounded-xl overflow-hidden cursor-pointer group hairline"><img src="${it.image}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300"><span class="absolute bottom-2 left-2 px-2.5 py-0.5 rounded-full bg-black/55 text-white text-[10px] font-semibold backdrop-blur-sm">${it.styleName}</span></div>`).join('');
+            } else if (r.viewMode === 'daynight' && r.altLightImage) {
+                ba.classList.remove('hidden'); document.getElementById('stage-img-before').src = r.redesignedImage || r.originalImage; document.getElementById('stage-img-after').src = r.altLightImage;
+                document.getElementById('ba-label-left').textContent = 'Основной свет'; document.getElementById('ba-label-right').textContent = 'Альтернативный свет';
+            } else if (r.redesignedImage && appState.studioMode !== 'brush') {
+                ba.classList.remove('hidden'); document.getElementById('stage-img-before').src = r.originalImage; document.getElementById('stage-img-after').src = r.redesignedImage;
+                document.getElementById('ba-label-left').textContent = 'До'; document.getElementById('ba-label-right').textContent = 'После • Domi';
+                if (r.showHotspots && r.hotspots.length) {
+                    hs.classList.remove('hidden');
+                    hs.innerHTML = r.hotspots.map(h => `<button onclick="openHotspotPopover('${h.id}')" style="left:${h.x}%; top:${h.y}%;" class="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-alabaster-accent text-white border-2 border-white shadow-lg flex items-center justify-center text-[11px] font-bold hotspot-pin hover:scale-125 transition">+</button>`).join('');
+                }
+            } else {
+                single.classList.remove('hidden'); single.src = (appState.studioMode === 'brush' && r.redesignedImage) ? r.redesignedImage : r.originalImage;
+            }
+
+            document.getElementById('history-count').textContent = r.history.length;
+            document.getElementById('history-strip').innerHTML = r.history.length
+                ? r.history.map(h => `<button onclick="loadHistoryImg('${h.id}')" class="shrink-0 flex items-center gap-2 p-1.5 pr-3 rounded-xl hairline bg-alabaster-bg dark:bg-obsidian-surface hover:border-alabaster-accent transition"><img src="${h.image}" class="w-9 h-9 rounded-lg object-cover"><div class="text-left"><div class="text-[11px] font-semibold">${escapeHtml(h.label)}</div><div class="text-[10px] text-alabaster-muted">${h.time}</div></div></button>`).join('')
+                : `<span class="text-xs text-alabaster-muted">История версий появится после первого редизайна.</span>`;
+        }
+
+        function openHotspotPopover(id) {
+            const h = getRoom().hotspots.find(x => x.id === id); if (!h) return;
+            const pop = document.getElementById('hotspot-popover'); pop.classList.remove('hidden');
+            pop.style.left = Math.min(60, Math.max(5, h.x)) + '%'; pop.style.top = Math.min(60, Math.max(8, h.y)) + '%';
+            document.getElementById('hp-name').textContent = h.name; document.getElementById('hp-dims').textContent = h.dims;
+            document.getElementById('hp-mat').textContent = h.material; document.getElementById('hp-price').textContent = `${Number(h.priceRub || 0).toLocaleString('ru-RU')} ₽`;
+            document.getElementById('hp-search-link').href = `https://www.google.com/search?q=${encodeURIComponent(h.name + ' купить интерьер')}`;
+            document.getElementById('hp-add-btn').onclick = () => { getRoom().shopping.unshift({ id: uid(), name: h.name, category: 'Декор', priceRub: Number(h.priceRub) || 0, bought: false }); saveAppState(); showToast(`Добавлено в смету: ${h.name}`); closeHotspotPopover(); };
+        }
+        function closeHotspotPopover() { document.getElementById('hotspot-popover').classList.add('hidden'); }
+        function loadHistoryImg(id) { const r = getRoom(), h = r.history.find(x => x.id === id); if (h) { r.redesignedImage = h.image; r.viewMode = 'slider'; renderStudioStage(); } }
+        function updateRoomProp(k, v) { getRoom()[k] = v; saveAppState(); renderStudioControls(); }
+        function toggleKeepItem(item) { const r = getRoom(); r.keepItems = r.keepItems.includes(item) ? r.keepItems.filter(x => x !== item) : [...r.keepItems, item]; saveAppState(); renderStudioControls(); }
+        function applyDemoPhoto(key) { const r = getRoom(); r.originalImage = createDemoRoomImage(key); r.redesignedImage = null; saveAppState(); renderStudioStage(); showToast('Загружена демо-комната'); }
+        function handlePhotoUpload(e) {
+            const f = e.target.files?.[0]; if (!f) return;
+            const rd = new FileReader(); rd.onload = ev => {
+                const img = new Image(); img.onload = () => {
+                    const max = 1024; let w = img.width, h = img.height;
+                    if (w > max || h > max) { const k = Math.min(max / w, max / h); w = Math.round(w * k); h = Math.round(h * k); }
+                    const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
+                    const r = getRoom(); r.originalImage = c.toDataURL('image/jpeg', 0.88); r.redesignedImage = null;
+                    saveAppState(); renderStudioStage(); showToast('Фото загружено');
+                }; img.src = ev.target.result;
+            }; rd.readAsDataURL(f);
+        }
+        function downloadActivePNG() { const r = getRoom(), a = document.createElement('a'); a.download = `domi-${r.name}-${Date.now()}.png`; a.href = r.redesignedImage || r.originalImage; a.click(); showToast('PNG сохранён'); }
+
+        function render3DControls() {
+            const p = getRoom().planner3d;
+            document.getElementById('in-3d-w').value = p.width; document.getElementById('in-3d-d').value = p.depth;
+            document.getElementById('val-3d-w').textContent = p.width.toFixed(1) + ' м'; document.getElementById('val-3d-d').textContent = p.depth.toFixed(1) + ' м';
+            const fls = [{ id: 'herringbone', c: '#D5BA96', n: 'Ёлочка' }, { id: 'oak', c: '#DFC9A8', n: 'Паркет' }, { id: 'microcement', c: '#CFCBC4', n: 'Микроцемент' }, { id: 'terrazzo', c: '#EAE5DC', n: 'Терраццо' }];
+            document.getElementById('floor-3d-btns').innerHTML = fls.map(f => `<button onclick="update3DRoom('floor','${f.id}')" title="${f.n}" class="w-6 h-6 rounded-full border-2 ${p.floor === f.id ? 'border-alabaster-accent scale-110' : 'border-black/10'}" style="background:${f.c}"></button>`).join('');
+            const wls = ['#F3EFE8', '#E5DDD0', '#C8D3C7', '#D9CFC9', '#3E4045'];
+            document.getElementById('wall-3d-btns').innerHTML = wls.map(w => `<button onclick="update3DRoom('wall','${w}')" class="w-6 h-6 rounded-full border-2 ${p.wall === w ? 'border-alabaster-accent scale-110' : 'border-black/10'}" style="background:${w}"></button>`).join('');
+            document.getElementById('catalog-3d-grid').innerHTML = CATALOG_3D.map(c => `<button onclick="add3DItem('${c.type}')" class="p-2.5 rounded-xl hairline bg-alabaster-bg dark:bg-obsidian-surface hover:border-alabaster-accent text-left transition flex items-center gap-2"><span class="w-3 h-3 rounded-full shrink-0 border border-black/10" style="background:${c.color}"></span><span class="text-[11px] font-medium truncate">${c.name}</span></button>`).join('');
+        }
+
+        function renderXRaySection() {
+            const r = getRoom(); document.getElementById('xray-thumb').src = r.originalImage;
+            const res = document.getElementById('xray-results');
+            if (!r.xray) { res.classList.add('hidden'); return; }
+            res.classList.remove('hidden');
+            document.getElementById('xray-score').textContent = r.xray.score;
+            document.getElementById('xray-ring').style.strokeDashoffset = 326.7 - (326.7 * r.xray.score) / 100;
+            document.getElementById('xray-summary').textContent = r.xray.summary;
+            document.getElementById('xray-issues-list').innerHTML = r.xray.issues.map(i => `<div class="p-3.5 rounded-2xl bg-alabaster-bg dark:bg-obsidian-surface hairline space-y-1"><div class="flex justify-between items-center gap-2"><span class="text-xs font-semibold">${escapeHtml(i.title)}</span><span class="text-[10px] px-2.5 py-0.5 rounded-full font-semibold ${i.severity === 'Высокий' ? 'bg-red-500/12 text-red-500' : 'bg-alabaster-sageBg text-alabaster-sage'}">${escapeHtml(i.severity)}</span></div><p class="text-[11px] text-alabaster-muted dark:text-obsidian-muted">${escapeHtml(i.desc)}</p></div>`).join('');
+            document.getElementById('xray-wins-list').innerHTML = r.xray.quickWins.map(w => `<div class="p-3.5 rounded-2xl bg-alabaster-bg dark:bg-obsidian-surface hairline flex items-start justify-between gap-3"><label class="flex items-start gap-2.5 cursor-pointer flex-1"><input type="checkbox" ${w.done ? 'checked' : ''} onchange="toggleQuickWin('${w.id}')" class="mt-0.5 w-4 h-4 accent-alabaster-sage"><div><span class="text-xs ${w.done ? 'line-through text-alabaster-muted' : ''}">${escapeHtml(w.text)}</span><span class="block text-[10px] text-alabaster-sage font-semibold mt-0.5">${escapeHtml(w.impact || '+15% уюта')}</span></div></label><button onclick="addShopFromXRay('${escapeAttr(w.itemSuggestion)}', ${Number(w.priceRub) || 0})" class="shrink-0 px-3 py-1 rounded-full bg-alabaster-accent/10 text-alabaster-accent hover:bg-alabaster-accent hover:text-white text-[11px] font-semibold transition">+ ${Number(w.priceRub || 0).toLocaleString('ru-RU')} ₽</button></div>`).join('');
+        }
+        function toggleQuickWin(id) { const w = getRoom().xray?.quickWins?.find(x => x.id === id); if (w) w.done = !w.done; saveAppState(); renderXRaySection(); }
+        function addShopFromXRay(n, p) { getRoom().shopping.unshift({ id: uid(), name: n, category: 'Декор', priceRub: p, bought: false }); saveAppState(); showToast(`Добавлено в смету: ${n}`); }
+
+        function setProjectSubTab(t) {
+            appState.projectSubTab = t;
+            ['moodboard', 'shopping', 'dna'].forEach(k => {
+                document.getElementById('pcontent-' + k).classList.toggle('hidden', k !== t);
+                document.getElementById('ptab-' + k).className = `px-4 py-1.5 rounded-full text-xs font-semibold transition ${k === t ? 'bg-alabaster-ink text-alabaster-card dark:bg-obsidian-ink dark:text-obsidian-bg' : 'text-alabaster-muted'}`;
+            });
+            renderProjectSection();
+        }
+        function setShopScope(s) { appState.shopScope = s; renderProjectSection(); }
+
+        function renderProjectSection() {
+            const r = getRoom(), st = STYLES.find(s => s.id === r.styleId) || STYLES[0], mb = r.moodboard || buildFallbackMeta(st);
+            document.getElementById('mb-bar').innerHTML = mb.palette.map((p, i) => `<div style="width:${['50%','25%','15%','10%'][i]||'10%'}; background:${p.hex}"></div>`).join('');
+            document.getElementById('mb-palette').innerHTML = mb.palette.map(p => `<button onclick="copyHex('${p.hex}')" class="w-full text-left p-2.5 rounded-2xl bg-alabaster-bg dark:bg-obsidian-surface hairline hover:border-alabaster-accent flex items-center gap-3 transition"><span class="w-9 h-9 rounded-xl border border-black/10 shrink-0" style="background:${p.hex}"></span><div class="flex-1 min-w-0"><div class="flex justify-between text-xs font-semibold"><span>${escapeHtml(p.name)}</span><span class="font-mono text-[11px] text-alabaster-muted">${p.role} • ${p.hex}</span></div><div class="text-[11px] text-alabaster-muted truncate">${escapeHtml(p.usage)}</div></div></button>`).join('');
+            document.getElementById('mb-materials').innerHTML = mb.materials.map(m => `<div class="p-3.5 rounded-2xl bg-alabaster-bg dark:bg-obsidian-surface hairline"><div class="text-xs font-semibold">${escapeHtml(m.name)}</div><div class="text-[11px] text-alabaster-muted mt-0.5">${escapeHtml(m.desc)}</div></div>`).join('');
+            document.getElementById('mb-lighting').innerHTML = mb.lighting.map(l => `<div class="p-3.5 rounded-2xl bg-alabaster-bg dark:bg-obsidian-surface hairline flex justify-between items-start gap-2"><div><div class="text-xs font-semibold">${escapeHtml(l.level)}</div><div class="text-[11px] text-alabaster-muted">${escapeHtml(l.advice)}</div></div><span class="px-2.5 py-0.5 rounded-full bg-alabaster-accent/12 text-alabaster-accent text-[10px] font-semibold shrink-0">${escapeHtml(l.kelvin)}</span></div>`).join('');
+
+            document.getElementById('shop-scope-room').className = `px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${appState.shopScope === 'room' ? 'bg-alabaster-card dark:bg-obsidian-card text-alabaster-accent shadow-xs' : 'text-alabaster-muted'}`;
+            document.getElementById('shop-scope-all').className = `px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${appState.shopScope === 'all' ? 'bg-alabaster-card dark:bg-obsidian-card text-alabaster-accent shadow-xs' : 'text-alabaster-muted'}`;
+            const items = appState.shopScope === 'room' ? r.shopping.map(i => ({ ...i, roomId: r.id, roomName: r.name })) : appState.rooms.flatMap(rm => rm.shopping.map(i => ({ ...i, roomId: rm.id, roomName: rm.name })));
+            const total = items.reduce((s, i) => s + (Number(i.priceRub) || 0), 0), bought = items.filter(i => i.bought).reduce((s, i) => s + (Number(i.priceRub) || 0), 0);
+            document.getElementById('shop-total-sum').textContent = total.toLocaleString('ru-RU') + ' ₽';
+            document.getElementById('shop-bought-sum').textContent = bought.toLocaleString('ru-RU') + ' ₽';
+            document.getElementById('shop-progress').style.width = total ? Math.round((bought / total) * 100) + '%' : '0%';
+            document.getElementById('shop-list-container').innerHTML = items.length ? items.map(i => `<div class="p-3 rounded-2xl bg-alabaster-bg dark:bg-obsidian-surface hairline flex items-center gap-3 ${i.bought ? 'opacity-55' : ''}"><input type="checkbox" ${i.bought ? 'checked' : ''} onchange="toggleShopBought('${i.roomId}','${i.id}')" class="w-4 h-4 accent-alabaster-sage cursor-pointer"><div class="flex-1 min-w-0"><div class="text-xs font-semibold ${i.bought ? 'line-through' : ''}">${escapeHtml(i.name)}</div><div class="text-[10px] text-alabaster-muted">${escapeHtml(i.category)} • ${escapeHtml(i.roomName)}</div></div><span class="text-xs font-bold whitespace-nowrap">${Number(i.priceRub).toLocaleString('ru-RU')} ₽</span><button onclick="deleteShopRow('${i.roomId}','${i.id}')" class="text-alabaster-muted hover:text-red-500 text-xs px-1">✕</button></div>`).join('') : `<div class="text-center py-8 text-xs text-alabaster-muted">Смета пока пуста.</div>`;
+
+            document.getElementById('dna-style-mix').textContent = `Стилевой вектор: ${appState.apartmentDNA.styleMix}`;
+            const allB = appState.rooms.reduce((sum, rm) => sum + rm.shopping.reduce((s, i) => s + (Number(i.priceRub) || 0), 0), 0);
+            document.getElementById('dna-total-budget').textContent = allB.toLocaleString('ru-RU') + ' ₽';
+            document.getElementById('dna-palette-row').innerHTML = appState.apartmentDNA.palette.map(hex => `<button onclick="copyHex('${hex}')" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-alabaster-bg dark:bg-obsidian-surface hairline text-xs font-mono font-medium hover:border-alabaster-accent"><span class="w-4 h-4 rounded-full border border-black/10" style="background:${hex}"></span>${hex}</button>`).join('');
+            document.getElementById('dna-rooms-grid').innerHTML = appState.rooms.map(rm => {
+                const s = STYLES.find(x => x.id === rm.styleId) || STYLES[0], rmS = rm.shopping.reduce((a, b) => a + (Number(b.priceRub) || 0), 0);
+                return `<div onclick="selectRoom('${rm.id}'); switchMainTab('studio');" class="cursor-pointer bento-card bg-alabaster-card dark:bg-obsidian-card hover:border-alabaster-accent overflow-hidden transition"><img src="${rm.redesignedImage || rm.originalImage}" class="w-full h-32 object-cover"><div class="p-3.5 space-y-1"><div class="flex justify-between items-center"><span class="font-editorial text-lg font-semibold">${escapeHtml(rm.name)}</span><span class="text-[10px] text-alabaster-muted">${rm.area} м²</span></div><div class="text-[11px] text-alabaster-accent font-medium">${s.name}</div><div class="text-[11px] text-alabaster-muted">${rmS.toLocaleString('ru-RU')} ₽</div></div></div>`;
+            }).join('');
+        }
+
+        function addManualShopItem() {
+            const n = document.getElementById('shop-in-name'), c = document.getElementById('shop-in-cat').value, p = document.getElementById('shop-in-price');
+            if (!n.value.trim()) return;
+            getRoom().shopping.unshift({ id: uid(), name: n.value.trim(), category: c, priceRub: Number(p.value) || 0, bought: false });
+            n.value = ''; p.value = ''; saveAppState(); renderProjectSection();
+        }
+        function toggleShopBought(rid, id) { const it = appState.rooms.find(r => r.id === rid)?.shopping.find(i => i.id === id); if (it) it.bought = !it.bought; saveAppState(); renderProjectSection(); }
+        function deleteShopRow(rid, id) { const rm = appState.rooms.find(r => r.id === rid); if (rm) rm.shopping = rm.shopping.filter(i => i.id !== id); saveAppState(); renderProjectSection(); }
+
+        function renderChatSection() {
+            const r = getRoom(); document.getElementById('chat-context-label').textContent = `${r.name} • ${r.area} м² • ${r.budget}`;
+            const feed = document.getElementById('chat-feed');
+            feed.innerHTML = r.chat.map(m => m.role === 'user'
+                ? `<div class="flex justify-end"><div class="px-4 py-2.5 rounded-2xl rounded-tr-none bg-alabaster-accent text-white text-xs max-w-[82%] leading-relaxed">${escapeHtml(m.text)}</div></div>`
+                : `<div class="flex gap-2.5"><div class="w-7 h-7 rounded-full bg-alabaster-ink dark:bg-obsidian-ink text-alabaster-card dark:text-obsidian-bg flex items-center justify-center font-editorial text-sm font-semibold shrink-0">D</div><div class="px-4 py-2.5 rounded-2xl rounded-tl-none bg-alabaster-bg dark:bg-obsidian-surface hairline text-xs max-w-[82%] leading-relaxed">${escapeHtml(m.text).replace(/\n/g,'<br>')}</div></div>`
+            ).join('');
+            feed.scrollTop = feed.scrollHeight;
+        }
+
+        function initBASlider() {
+            const ba = document.getElementById('stage-ba'), wrap = document.getElementById('stage-ba-before-wrap'), handle = document.getElementById('stage-ba-handle');
+            let drag = false;
+            const move = x => { const r = ba.getBoundingClientRect(); const pct = Math.max(2, Math.min(98, ((x - r.left) / r.width) * 100)); wrap.style.clipPath = `inset(0 ${100 - pct}% 0 0)`; handle.style.left = pct + '%'; };
+            ba.addEventListener('pointerdown', e => { drag = true; ba.setPointerCapture(e.pointerId); move(e.clientX); });
+            ba.addEventListener('pointermove', e => { if (drag) move(e.clientX); });
+            ba.addEventListener('pointerup', () => { drag = false; });
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            appState.theme = isDark ? 'dark' : 'light';
+            document.getElementById('icon-moon').classList.toggle('hidden', isDark);
+            document.getElementById('icon-sun').classList.toggle('hidden', !isDark);
+            document.getElementById('meta-theme-color').content = isDark ? '#161514' : '#F4F1EA';
+            saveAppState();
+        }
+
+        function copyHex(hex) {
+            const ta = document.createElement('textarea'); ta.value = hex; ta.style.position = 'fixed'; ta.style.opacity = '0';
+            document.body.appendChild(ta); ta.select();
+            try { document.execCommand('copy'); showToast(`Скопировано: ${hex}`); } catch (e) {}
+            document.body.removeChild(ta);
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast'); t.textContent = msg;
+            t.classList.remove('translate-y-24', 'opacity-0');
+            clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.add('translate-y-24', 'opacity-0'), 2400);
+        }
+
+        function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+        function escapeAttr(s) { return String(s || '').replace(/'/g, "\\'").replace(/"/g, '&quot;'); }
+
+        function renderAll() { renderRoomSwitcher(); renderStudioControls(); renderStudioStage(); renderProjectSection(); renderXRaySection(); renderChatSection(); }
+
+        window.onload = () => {
+            initPWABrandAssets();
+            setTimeout(dismissSplash, 1250);
+            loadAppState();
+            if (appState.theme === 'dark') {
+                document.documentElement.classList.add('dark');
+                document.getElementById('icon-moon').classList.add('hidden');
+                document.getElementById('icon-sun').classList.remove('hidden');
+                document.getElementById('meta-theme-color').content = '#161514';
+            }
+            initBASlider(); initBrushCanvas();
+            const dz = document.getElementById('dropzone');
+            ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('border-alabaster-accent'); }));
+            ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('border-alabaster-accent'); }));
+            dz.addEventListener('drop', e => { if (e.dataTransfer?.files?.[0]) handlePhotoUpload({ target: { files: e.dataTransfer.files } }); });
+            renderAll(); setStudioMode('redesign'); setProjectSubTab('moodboard'); switchMainTab(appState.activeTab || 'studio');
+        };
+    </script>
+</body>
+</html>
