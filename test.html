@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проверка ИИ</title>
+<pre id="out" style="white-space:pre-wrap;font-size:16px">Проверяю...</pre>
+<script>
+const out = document.getElementById('out');
+(async () => {
+  let text = '';
+  for (const model of ['gemini-3-flash-preview', 'gemini-3.1-flash-image']) {
+    try {
+      const r = await fetch('https://domi-ai.fittt.workers.dev/v1beta/models/' + model + ':generateContent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: model.includes('image') ? 'Нарисуй красный круг' : 'Скажи привет' }] }] })
+      });
+      const body = await r.text();
+      text += model + '\nКод: ' + r.status + '\n' + body.slice(0, 500) + '\n\n';
+    } catch (e) {
+      text += model + '\nОшибка: ' + e.message + '\n\n';
+    }
+    out.textContent = text;
+  }
+})();
+</script>
