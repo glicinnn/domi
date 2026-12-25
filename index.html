@@ -1240,10 +1240,14 @@
         // 3. GEMINI API HELPER (KEY + OPTIONAL PROXY + EXPONENTIAL BACKOFF)
         // =====================================================================
 
-        function getApiKey() { return (localStorage.getItem('domi_api_key') || '').trim(); }
+        // Впиши сюда адрес своего Worker
+        const PROXY_URL = 'https://domi-ai.fittt.workers.dev';
+
+        // 'proxy' — заглушка, настоящий ключ хранится в Cloudflare
+        function getApiKey() { return (localStorage.getItem('domi_api_key') || '').trim() || 'proxy'; }
         function getApiBase() {
-            const p = (localStorage.getItem('domi_api_proxy') || '').trim().replace(/\/+$/, '');
-            return p || 'https://generativelanguage.googleapis.com';
+            const p = (localStorage.getItem('domi_api_proxy') || '').trim();
+            return (p || PROXY_URL).replace(/\/+$/, '');
         }
         function b64(dataUrl) { return (dataUrl || '').split(',')[1] || ''; }
 
